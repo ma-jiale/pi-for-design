@@ -89,6 +89,7 @@ export interface PreviewSelectionMessage {
 
 const UIDR_SELECTOR = "[data-uidr]";
 const SELECTED_ATTRIBUTE = "data-preview-selected";
+const HOVER_ATTRIBUTE = "data-preview-hover";
 const PREVIEW_SOURCE = "copperplate-preview";
 const frameId = new URLSearchParams(window.location.search).get("frameId") ?? "preview";
 
@@ -213,8 +214,18 @@ function isInboundSelectionMessage(message: Record<string, unknown>): boolean {
   );
 }
 
+function isInboundHoverMessage(message: Record<string, unknown>): boolean {
+  if (message.source === PREVIEW_SOURCE) {
+    return false;
+  }
+
+  const type = message.type ?? message.kind;
+  return type === "preview:hover" || type === "hover";
+}
+
 export function installPreviewBridge(): () => void {
   let selectedNodeIds: string[] = [];
+  let hoveredNodeIds: string[] = [];
   let revision = 0;
   let lastShiftKey = false;
   let animationFrame = 0;
@@ -228,11 +239,18 @@ export function installPreviewBridge(): () => void {
 
   const paintSelection = (): void => {
     const selectedSet = new Set(selectedNodeIds);
+    const hoveredSet = new Set(hoveredNodeIds);
     document.querySelectorAll<HTMLElement>(UIDR_SELECTOR).forEach((element) => {
-      if (selectedSet.has(element.dataset.uidr ?? "")) {
+      const nodeId = element.dataset.uidr ?? "";
+      if (selectedSet.has(nodeId)) {
         element.setAttribute(SELECTED_ATTRIBUTE, "true");
       } else {
         element.removeAttribute(SELECTED_ATTRIBUTE);
+      }
+      if (hoveredSet.has(nodeId)) {
+        element.setAttribute(HOVER_ATTRIBUTE, "true");
+      } else {
+        element.removeAttribute(HOVER_ATTRIBUTE);
       }
     });
     document.documentElement.toggleAttribute("data-preview-has-selection", selectedSet.size > 0);
@@ -323,6 +341,13 @@ export function installPreviewBridge(): () => void {
     }
 
     const message = event.data as Record<string, unknown>;
+
+    if (isInboundHoverMessage(message)) {
+      hoveredNodeIds = extractNodeIds(message) ?? [];
+      paintSelection();
+      return;
+    }
+
     if (!isInboundSelectionMessage(message)) {
       return;
     }

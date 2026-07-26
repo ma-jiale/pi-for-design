@@ -60,6 +60,11 @@ svg {
   outline-offset: -3px !important;
 }
 
+[data-preview-hover="true"]:not([data-preview-selected="true"]) {
+  outline: 2px dashed #f2a33c !important;
+  outline-offset: -2px !important;
+}
+
 @media (prefers-reduced-motion: no-preference) {
   [data-preview-selected="true"] {
     animation: preview-selection-in 220ms ease-out;

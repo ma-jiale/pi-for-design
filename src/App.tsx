@@ -19,13 +19,12 @@ import {
   Smartphone,
   Sparkles,
   StickyNote,
-  Undo2,
   X,
   ZoomIn,
   ZoomOut,
 } from 'lucide-react'
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import type { Editor } from 'tldraw'
+import { useValue, type Editor } from 'tldraw'
 import { CanvasStage, FRAME_SHAPE_IDS } from './canvas/CanvasStage'
 import { PAGE_FRAME_CHROME_HEIGHT } from './canvas/PageFrameShape'
 import { IconButton } from './components/IconButton'
@@ -109,6 +108,14 @@ interface VersionEntry {
   active: boolean
 }
 
+type ToastTone = 'info' | 'success' | 'error'
+
+interface ToastState {
+  id: number
+  message: string
+  tone: ToastTone
+}
+
 const INITIAL_VERSIONS: VersionEntry[] = [
   {
     id: 'v1',
@@ -130,30 +137,7 @@ const LAYER_ICONS: Record<string, string> = {
   card: '▱',
 }
 
-function useFps() {
-  const [fps, setFps] = useState(60)
-
-  useEffect(() => {
-    let frame = 0
-    let start = performance.now()
-    let raf = 0
-
-    const tick = (now: number) => {
-      frame += 1
-      if (now - start >= 750) {
-        setFps(Math.round((frame * 1000) / (now - start)))
-        frame = 0
-        start = now
-      }
-      raf = requestAnimationFrame(tick)
-    }
-
-    raf = requestAnimationFrame(tick)
-    return () => cancelAnimationFrame(raf)
-  }, [])
-
-  return fps
-}
+const COMPOSER_MAX_HEIGHT = 120
 
 function findDescendantByRole(uidr: UidrDocument | null, roots: string[], role: string) {
   if (!uidr) return undefined
@@ -214,46 +198,49 @@ function createProposal(prompt: string, selectedIds: string[], uidr: UidrDocumen
     findNode(uidr, ['node_hero_visual'], 'node_hero_visual')
   const operations: PatchOperation[] = []
   let scope = requestedScope
-  let restatement = '强化当前选区的视觉层级，同时保持内容、结构与其他区域不变。'
+  let restatement =
+    'Strengthen the visual hierarchy of the current selection while keeping content, structure, and everything outside the scope unchanged.'
 
-  if (/拥挤|crowd|留白|呼吸/.test(normalized)) {
+  if (/crowded|cramped|breathing|spacing|airy|whitespace|white space/.test(normalized)) {
     scope = [heroId]
-    restatement = '增加 Hero 的垂直留白与元素间距，弱化次要信息；不改文案，也不触碰选区外内容。'
+    restatement =
+      "Increase the hero's vertical whitespace and element spacing, de-emphasizing secondary info — no copy changes, nothing outside the scope is touched."
     operations.push({
       id: 'op_spacing',
       op: 'set_class',
       target: heroId,
       value: 'hero-shell hero-shell--airy',
-      summary: '增大 Hero 留白与内容间距',
+      summary: 'Increase hero whitespace and content spacing',
     })
     operations.push({
       id: 'op_title_focus',
       op: 'set_class',
       target: heroTitleId,
       value: 'hero-title hero-title--focused',
-      summary: '收紧标题行宽，建立更清楚的焦点',
+      summary: 'Tighten the title measure for a clearer focal point',
     })
-  } else if (/绿|sage|自然|fresh/.test(normalized)) {
+  } else if (/green|sage|natural|fresh/.test(normalized)) {
     scope = [heroId]
-    restatement = '把主视觉的强调色改为鼠尾草绿，保留铜色品牌主色和现有布局。'
+    restatement =
+      "Switch the hero visual's accent color to sage green, keeping the copper brand color and the current layout."
     operations.push({
       id: 'op_accent',
       op: 'set_prop',
       target: heroVisualId,
       name: 'accent',
       value: 'sage',
-      summary: '将主视觉强调色切换为 sage',
+      summary: 'Switch the hero visual accent to sage',
     })
   } else {
     const quoted = prompt.match(/[“"]([^”"]+)[”"]/)?.[1]
     if (quoted) {
-      restatement = `只把当前选中文案改为“${quoted}”，保留排版、颜色和其他内容。`
+      restatement = `Change only the selected copy to "${quoted}", keeping typography, colors, and everything else unchanged.`
       operations.push({
         id: 'op_copy',
         op: 'set_text',
         target: textTargetId,
         value: quoted,
-        summary: `替换标题文案为“${quoted}”`,
+        summary: `Replace the headline copy with "${quoted}"`,
       })
     } else {
       scope = [heroId]
@@ -262,7 +249,7 @@ function createProposal(prompt: string, selectedIds: string[], uidr: UidrDocumen
         op: 'set_class',
         target: heroTitleId,
         value: 'hero-title hero-title--focused',
-        summary: '提高标题对比度与视觉权重',
+        summary: 'Raise the title contrast and visual weight',
       })
     }
   }
@@ -280,10 +267,14 @@ function createProposal(prompt: string, selectedIds: string[], uidr: UidrDocumen
 }
 
 function timeLabel() {
-  return new Intl.DateTimeFormat('zh-CN', {
+  return new Intl.DateTimeFormat('en-US', {
     hour: '2-digit',
     minute: '2-digit',
   }).format(new Date())
+}
+
+function versionLabel(restatement: string) {
+  return restatement.split(/[,.—;]/)[0]?.trim() || restatement
 }
 
 function previewPass(report: PreviewReport | undefined) {
@@ -301,24 +292,49 @@ function appUrl(path: string) {
   return `${import.meta.env.BASE_URL}${path.replace(/^\/+/, '')}`
 }
 
+function nodeDisplayName(node: UidrNode | undefined, fallback: string) {
+  return node?.label ?? node?.name ?? node?.role ?? fallback
+}
+
 export function App() {
   const [editor, setEditor] = useState<Editor | null>(null)
   const [uidr, setUidr] = useState<UidrDocument | null>(null)
+  const [apiReady, setApiReady] = useState(false)
   const [selectedIds, setSelectedIds] = useState<string[]>(['node_hero'])
   const [mappedRects, setMappedRects] = useState<CanvasRect[]>([])
   const [previewReports, setPreviewReports] = useState<Partial<Record<Breakpoint, PreviewReport>>>({})
-  const [prompt, setPrompt] = useState('这里太拥挤了，给标题更多呼吸感')
+  const [prompt, setPrompt] = useState('')
   const [proposal, setProposal] = useState<Proposal | null>(null)
   const [approvedOperations, setApprovedOperations] = useState<Set<string>>(new Set())
   const [versions, setVersions] = useState<VersionEntry[]>(INITIAL_VERSIONS)
   const [activeTool, setActiveTool] = useState<'select' | 'hand'>('select')
   const [rightTab, setRightTab] = useState<'review' | 'inspect'>('review')
   const [leftTab, setLeftTab] = useState<'layers' | 'history'>('layers')
-  const [notice, setNotice] = useState<string | null>(null)
+  const [collapsedIds, setCollapsedIds] = useState<Set<string>>(new Set())
+  const [layerQuery, setLayerQuery] = useState('')
+  const [toast, setToast] = useState<ToastState | null>(null)
   const [isExporting, setIsExporting] = useState(false)
   const composerRef = useRef<HTMLTextAreaElement>(null)
   const selectedIdsRef = useRef(selectedIds)
-  const fps = useFps()
+  const toastTimerRef = useRef<number | undefined>(undefined)
+  const toastIdRef = useRef(0)
+
+  const zoomPercent = useValue(
+    'zoom level',
+    () => Math.round((editor?.getZoomLevel() ?? 1) * 100),
+    [editor],
+  )
+
+  const showToast = useCallback((message: string, tone: ToastTone = 'info', duration = 3200) => {
+    window.clearTimeout(toastTimerRef.current)
+    const id = ++toastIdRef.current
+    setToast({ id, message, tone })
+    toastTimerRef.current = window.setTimeout(() => {
+      setToast((current) => (current?.id === id ? null : current))
+    }, duration)
+  }, [])
+
+  useEffect(() => () => window.clearTimeout(toastTimerRef.current), [])
 
   const loadUidr = useCallback(async () => {
     try {
@@ -327,10 +343,12 @@ export function App() {
       const result = (await response.json()) as UidrDocument | { uidr: UidrDocument }
       const next = 'uidr' in result ? result.uidr : result
       setUidr(next)
+      setApiReady(true)
     } catch {
-      setNotice('开发 API 尚未就绪；启动 Vite 后会自动连接。')
+      setApiReady(false)
+      showToast('Dev API is not reachable yet; it connects automatically once Vite is running.', 'error', 5000)
     }
-  }, [])
+  }, [showToast])
 
   useEffect(() => {
     void loadUidr()
@@ -342,6 +360,19 @@ export function App() {
         {
           source: 'copperplate-studio',
           type: 'selection',
+          nodeIds,
+        },
+        window.location.origin,
+      )
+    })
+  }, [])
+
+  const broadcastHover = useCallback((nodeIds: string[]) => {
+    document.querySelectorAll<HTMLIFrameElement>('iframe[data-preview-frame]').forEach((frame) => {
+      frame.contentWindow?.postMessage(
+        {
+          source: 'copperplate-studio',
+          type: 'preview:hover',
           nodeIds,
         },
         window.location.origin,
@@ -428,18 +459,36 @@ export function App() {
     editor.setCurrentTool(activeTool === 'hand' ? 'hand' : 'select')
   }, [activeTool, editor])
 
+  useEffect(() => {
+    const element = composerRef.current
+    if (!element) return
+    element.style.height = 'auto'
+    element.style.height = `${Math.min(element.scrollHeight, COMPOSER_MAX_HEIGHT)}px`
+  }, [prompt])
+
   const selectedNodes = useMemo(
     () => selectedIds.map((id) => uidr?.nodes[id]).filter((node): node is UidrNode => Boolean(node)),
     [selectedIds, uidr],
   )
 
+  const layerMatches = useMemo(() => {
+    if (!uidr) return null
+    const query = layerQuery.trim().toLowerCase()
+    if (!query) return null
+    return Object.values(uidr.nodes).filter((node) =>
+      [node.label, node.name, node.role, node.id].some((value) =>
+        value?.toLowerCase().includes(query),
+      ),
+    )
+  }, [layerQuery, uidr])
+
   const submitIntent = useCallback(() => {
-    if (!uidr || !prompt.trim()) return
+    if (!uidr || !apiReady || !prompt.trim()) return
     const nextProposal = createProposal(prompt, selectedIds, uidr)
     setProposal(nextProposal)
     setApprovedOperations(new Set(nextProposal.operations.map((operation) => operation.id)))
     setRightTab('review')
-  }, [prompt, selectedIds, uidr])
+  }, [apiReady, prompt, selectedIds, uidr])
 
   const applyProposal = useCallback(async () => {
     if (!proposal || approvedOperations.size === 0) return
@@ -490,25 +539,23 @@ export function App() {
         ...current.map((version) => ({ ...version, active: false })),
         {
           id: result.version ?? `v${current.length + 1}`,
-          label: proposal.restatement.split('，')[0],
+          label: versionLabel(proposal.restatement),
           detail: `${approvedOperationIds.length}/${proposal.operations.length} operations accepted`,
           time: timeLabel(),
           active: true,
         },
       ])
-      setNotice('事务已应用；桌面和手机预览正在同步验证。')
-      window.setTimeout(() => setNotice(null), 3200)
+      showToast('Transaction applied; desktop and mobile previews are re-validating.', 'success')
     } catch (error) {
       setProposal((current) => (current ? { ...current, status: 'failed' } : current))
-      setNotice(error instanceof Error ? error.message : '应用事务失败')
+      showToast(error instanceof Error ? error.message : 'Failed to apply the transaction', 'error', 6000)
     }
-  }, [approvedOperations, loadUidr, proposal])
+  }, [approvedOperations, loadUidr, proposal, showToast])
 
   const rejectProposal = useCallback(() => {
     setProposal((current) => (current ? { ...current, status: 'rejected' } : current))
-    setNotice('提案已拒绝，源码和 UIDR 均未改变。')
-    window.setTimeout(() => setNotice(null), 2500)
-  }, [])
+    showToast('Proposal rejected — source code and UIDR are unchanged.', 'info', 2500)
+  }, [showToast])
 
   const resetPreview = useCallback(async () => {
     try {
@@ -519,12 +566,11 @@ export function App() {
       else await loadUidr()
       setProposal(null)
       setVersions(INITIAL_VERSIONS)
-      setNotice('已回退到初始 UIDR 与生成源码。')
-      window.setTimeout(() => setNotice(null), 2600)
+      showToast('Restored the initial UIDR and generated source.', 'success', 2600)
     } catch {
-      setNotice('无法回退：开发 API 未连接。')
+      showToast('Reset failed: the dev API is not connected.', 'error')
     }
-  }, [loadUidr])
+  }, [loadUidr, showToast])
 
   const exportSource = useCallback(async () => {
     setIsExporting(true)
@@ -540,14 +586,13 @@ export function App() {
       anchor.click()
       anchor.remove()
       URL.revokeObjectURL(url)
-      setNotice('完整 React/Vite 源码已导出。')
-      window.setTimeout(() => setNotice(null), 2600)
+      showToast('Full React/Vite source exported.', 'success', 2600)
     } catch {
-      setNotice('源码导出失败：开发 API 未连接。')
+      showToast('Source export failed: the dev API is not connected.', 'error')
     } finally {
       setIsExporting(false)
     }
-  }, [])
+  }, [showToast])
 
   const selectNode = useCallback(
     (nodeId: string) => {
@@ -558,31 +603,74 @@ export function App() {
     [broadcastSelection],
   )
 
+  const toggleCollapsed = useCallback((nodeId: string) => {
+    setCollapsedIds((current) => {
+      const next = new Set(current)
+      if (next.has(nodeId)) next.delete(nodeId)
+      else next.add(nodeId)
+      return next
+    })
+  }, [])
+
+  const renderLayerRow = useCallback(
+    (node: UidrNode, depth: number, options?: { collapsible?: boolean }) => {
+      const selected = selectedIds.includes(node.id)
+      const collapsible = options?.collapsible !== false && node.children.length > 0
+      const collapsed = collapsedIds.has(node.id)
+
+      return (
+        <div
+          className={`layer-row${selected ? ' is-selected' : ''}`}
+          style={{ paddingLeft: 8 + depth * 16 }}
+        >
+          {collapsible ? (
+            <button
+              type="button"
+              className={`layer-toggle${collapsed ? ' is-collapsed' : ''}`}
+              aria-label={collapsed ? 'Expand layer' : 'Collapse layer'}
+              aria-expanded={!collapsed}
+              onClick={(event) => {
+                event.stopPropagation()
+                toggleCollapsed(node.id)
+              }}
+            >
+              <ChevronDown size={12} />
+            </button>
+          ) : (
+            <span className="layer-spacer" />
+          )}
+          <button
+            type="button"
+            className="layer-select"
+            onClick={() => selectNode(node.id)}
+            onMouseEnter={() => broadcastHover([node.id])}
+            onMouseLeave={() => broadcastHover([])}
+          >
+            <span className="layer-role" aria-hidden="true">
+              {LAYER_ICONS[node.role] ?? '□'}
+            </span>
+            <span>{nodeDisplayName(node, node.id)}</span>
+          </button>
+        </div>
+      )
+    },
+    [broadcastHover, collapsedIds, selectNode, selectedIds, toggleCollapsed],
+  )
+
   const renderLayer = useCallback(
     (nodeId: string, depth = 0): React.ReactNode => {
       const node = uidr?.nodes[nodeId]
       if (!node) return null
-      const selected = selectedIds.includes(nodeId)
+      const collapsed = collapsedIds.has(nodeId)
 
       return (
         <div key={nodeId}>
-          <button
-            type="button"
-            className={`layer-row${selected ? ' is-selected' : ''}`}
-            style={{ paddingLeft: 12 + depth * 16 }}
-            onClick={() => selectNode(nodeId)}
-          >
-            {node.children.length > 0 ? <ChevronDown size={12} /> : <span className="layer-spacer" />}
-            <span className="layer-role" aria-hidden="true">
-              {LAYER_ICONS[node.role] ?? '□'}
-            </span>
-            <span>{node.label ?? node.name ?? node.role}</span>
-          </button>
-          {node.children.map((child) => renderLayer(child, depth + 1))}
+          {renderLayerRow(node, depth)}
+          {!collapsed && node.children.map((child) => renderLayer(child, depth + 1))}
         </div>
       )
     },
-    [selectNode, selectedIds, uidr],
+    [collapsedIds, renderLayerRow, uidr],
   )
 
   const rootId = uidr?.pages[0]?.root
@@ -590,6 +678,7 @@ export function App() {
   const mobilePass = previewPass(previewReports.mobile)
   const canApply = proposal?.status === 'proposed' && approvedOperations.size > 0
   const previewsReady = Boolean(previewReports.desktop && previewReports.mobile)
+  const composerDisabled = !uidr || !apiReady
 
   return (
     <main className="app-shell" data-canvas-tool={activeTool}>
@@ -611,10 +700,7 @@ export function App() {
         </div>
 
         <div className="topbar-center">
-          <IconButton label="撤销" disabled>
-            <Undo2 size={16} />
-          </IconButton>
-          <IconButton label="回到初始版本" onClick={() => void resetPreview()}>
+          <IconButton label="Reset to initial version" onClick={() => void resetPreview()}>
             <RotateCcw size={15} />
           </IconButton>
           <span className="topbar-divider" />
@@ -625,9 +711,6 @@ export function App() {
         </div>
 
         <div className="topbar-actions">
-          <div className={`fps-badge${fps < 30 ? ' is-low' : ''}`} title="Canvas requestAnimationFrame sampling">
-            <span /> {fps} fps
-          </div>
           <button type="button" className="secondary-button" onClick={() => setRightTab('inspect')}>
             <Code2 size={15} /> Inspect
           </button>
@@ -669,14 +752,43 @@ export function App() {
           <>
             <div className="sidebar-search">
               <Search size={14} />
-              <input aria-label="Layer search planned for M1" placeholder="Layer search · M1" disabled />
-              <kbd>⌘ F</kbd>
+              <input
+                aria-label="Search layers"
+                placeholder="Search layers"
+                value={layerQuery}
+                onChange={(event) => setLayerQuery(event.target.value)}
+              />
+              {layerQuery && (
+                <button
+                  type="button"
+                  className="sidebar-search-clear"
+                  aria-label="Clear layer search"
+                  onClick={() => setLayerQuery('')}
+                >
+                  <X size={12} />
+                </button>
+              )}
             </div>
             <div className="sidebar-section-label">
               <span>Page /</span>
-              <button type="button">•••</button>
             </div>
-            <div className="layer-tree">{rootId ? renderLayer(rootId) : <div className="skeleton-list" />}</div>
+            <div className="layer-tree">
+              {!uidr ? (
+                <div className="skeleton-list" />
+              ) : layerMatches ? (
+                layerMatches.length > 0 ? (
+                  layerMatches.map((node) => (
+                    <div key={node.id}>{renderLayerRow(node, 0, { collapsible: false })}</div>
+                  ))
+                ) : (
+                  <div className="layer-empty">No layers match “{layerQuery.trim()}”</div>
+                )
+              ) : rootId ? (
+                renderLayer(rootId)
+              ) : (
+                <div className="skeleton-list" />
+              )}
+            </div>
             <div className="sidebar-footer-card">
               <div className="sidebar-footer-icon">
                 <CircleDot size={15} />
@@ -691,21 +803,26 @@ export function App() {
         ) : (
           <div className="history-list">
             <div className="history-line" aria-hidden="true" />
-            {versions.map((version, index) => (
-              <button
-                type="button"
-                className={`history-item${version.active ? ' is-active' : ''}`}
-                key={version.id}
-                onClick={index === 0 ? () => void resetPreview() : undefined}
-              >
-                <span className="history-node">{version.active ? <Check size={11} /> : index + 1}</span>
-                <span className="history-copy">
-                  <strong>{version.label}</strong>
-                  <small>{version.detail}</small>
-                </span>
-                <time>{version.time}</time>
-              </button>
-            ))}
+            {versions.map((version, index) => {
+              const isInitial = index === 0
+              return (
+                <button
+                  type="button"
+                  className={`history-item${version.active ? ' is-active' : ''}`}
+                  key={version.id}
+                  disabled={!isInitial}
+                  title={isInitial ? 'Restore the initial version' : 'Version rollback coming in M1'}
+                  onClick={isInitial ? () => void resetPreview() : undefined}
+                >
+                  <span className="history-node">{version.active ? <Check size={11} /> : index + 1}</span>
+                  <span className="history-copy">
+                    <strong>{version.label}</strong>
+                    <small>{version.detail}</small>
+                  </span>
+                  <time>{version.time}</time>
+                </button>
+              )
+            })}
           </div>
         )}
       </aside>
@@ -714,32 +831,38 @@ export function App() {
         <CanvasStage onMount={setEditor} />
 
         <div className="canvas-tools" role="toolbar" aria-label="Canvas tools">
-          <IconButton label="选择" active={activeTool === 'select'} onClick={() => setActiveTool('select')}>
+          <IconButton label="Select" active={activeTool === 'select'} onClick={() => setActiveTool('select')}>
             <MousePointer2 size={17} />
           </IconButton>
-          <IconButton label="平移" active={activeTool === 'hand'} onClick={() => setActiveTool('hand')}>
+          <IconButton label="Pan" active={activeTool === 'hand'} onClick={() => setActiveTool('hand')}>
             <Hand size={17} />
           </IconButton>
           <span />
-          <IconButton label="便签（M2）" onClick={() => setNotice('便签与箭头批注将在 M2 接入。')}>
+          <IconButton
+            label="Sticky note (M2)"
+            onClick={() => showToast('Sticky notes and arrow annotations arrive in M2.', 'info')}
+          >
             <StickyNote size={17} />
           </IconButton>
-          <IconButton label="箭头（M2）" onClick={() => setNotice('便签与箭头批注将在 M2 接入。')}>
+          <IconButton
+            label="Arrow (M2)"
+            onClick={() => showToast('Sticky notes and arrow annotations arrive in M2.', 'info')}
+          >
             <ArrowUpRight size={17} />
           </IconButton>
         </div>
 
         <div className="zoom-tools">
-          <IconButton label="缩小" onClick={() => editor?.zoomOut()}>
+          <IconButton label="Zoom out" onClick={() => editor?.zoomOut()}>
             <ZoomOut size={16} />
           </IconButton>
           <button type="button" className="zoom-value" onClick={() => editor?.resetZoom()}>
-            {Math.round((editor?.getZoomLevel() ?? 0.48) * 100)}%
+            {zoomPercent}%
           </button>
-          <IconButton label="放大" onClick={() => editor?.zoomIn()}>
+          <IconButton label="Zoom in" onClick={() => editor?.zoomIn()}>
             <ZoomIn size={16} />
           </IconButton>
-          <IconButton label="适合画布" onClick={() => editor?.zoomToFit()}>
+          <IconButton label="Zoom to fit" onClick={() => editor?.zoomToFit()}>
             <Maximize2 size={15} />
           </IconButton>
         </div>
@@ -762,14 +885,22 @@ export function App() {
           </div>
           <div className="composer-main">
             <div className="composer-context">
-              Editing <strong>{selectedNodes[0]?.label ?? selectedNodes[0]?.name ?? selectedNodes[0]?.role ?? 'select a region'}</strong>
-              {selectedIds.length > 1 ? ` +${selectedIds.length - 1}` : ''}
-              <span>Scope locked</span>
+              {apiReady ? (
+                <>
+                  Editing{' '}
+                  <strong>{nodeDisplayName(selectedNodes[0], 'select a region')}</strong>
+                  {selectedIds.length > 1 ? ` +${selectedIds.length - 1}` : ''}
+                  <span>Scope locked</span>
+                </>
+              ) : (
+                <span className="composer-offline">Dev API offline — start Vite to enable editing</span>
+              )}
             </div>
             <textarea
               ref={composerRef}
               rows={1}
               value={prompt}
+              disabled={composerDisabled}
               onChange={(event) => setPrompt(event.target.value)}
               onKeyDown={(event) => {
                 if (event.key === 'Enter' && !event.shiftKey) {
@@ -777,16 +908,16 @@ export function App() {
                   submitIntent()
                 }
               }}
-              placeholder="告诉 Copperplate 你想怎么改…"
+              placeholder="e.g. Too crowded — give the title more breathing room"
               aria-label="Design intent"
             />
           </div>
           <button
             type="button"
             className="send-button"
-            aria-label="提交设计修改意图"
+            aria-label="Submit design intent"
             onClick={submitIntent}
-            disabled={!uidr || !prompt.trim()}
+            disabled={composerDisabled || !prompt.trim()}
           >
             <Send size={17} />
           </button>
@@ -822,7 +953,7 @@ export function App() {
               <div className="panel-heading">
                 <div>
                   <small>ACTIVE SCOPE</small>
-                  <h2>{selectedNodes[0]?.label ?? selectedNodes[0]?.name ?? selectedNodes[0]?.role ?? 'No selection'}</h2>
+                  <h2>{nodeDisplayName(selectedNodes[0], 'No selection')}</h2>
                 </div>
                 <span className="scope-lock">Locked</span>
               </div>
@@ -854,7 +985,7 @@ export function App() {
                   Copperplate proposal
                   <span className="proposal-status">{proposal.status.replace('_', ' ')}</span>
                 </div>
-                <h3>我理解为：</h3>
+                <h3>I understood this as:</h3>
                 <p className="restatement">{proposal.restatement}</p>
 
                 <div className="operation-heading">
@@ -866,8 +997,14 @@ export function App() {
                 <div className="operation-list">
                   {proposal.operations.map((operation) => {
                     const checked = approvedOperations.has(operation.id)
+                    const targetNode = uidr?.nodes[operation.target]
                     return (
-                      <label className={checked ? 'is-checked' : ''} key={operation.id}>
+                      <label
+                        className={checked ? 'is-checked' : ''}
+                        key={operation.id}
+                        onMouseEnter={() => broadcastHover([operation.target])}
+                        onMouseLeave={() => broadcastHover([])}
+                      >
                         <input
                           type="checkbox"
                           checked={checked}
@@ -884,7 +1021,13 @@ export function App() {
                         <span className="operation-check">{checked && <Check size={12} />}</span>
                         <span>
                           <strong>{operation.summary}</strong>
-                          <code>{operation.target}</code>
+                          <span
+                            className="operation-target"
+                            data-target={operation.target}
+                            title={operation.target}
+                          >
+                            {nodeDisplayName(targetNode, operation.target)}
+                          </span>
                         </span>
                       </label>
                     )
@@ -1033,7 +1176,11 @@ export function App() {
         )}
       </aside>
 
-      {notice && <div className="toast" role="status" aria-live="polite">{notice}</div>}
+      {toast && (
+        <div className={`toast toast--${toast.tone}`} role="status" aria-live="polite">
+          {toast.message}
+        </div>
+      )}
     </main>
   )
 }
