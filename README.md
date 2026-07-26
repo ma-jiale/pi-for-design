@@ -1,31 +1,55 @@
 # Copperplate
 
-Copperplate 是一个面向设计师的 AI 协作网站原型工具。本仓库当前实现阶段一的第一个可运行版本：**M0 三项技术验证 + 薄版 M1 交互闭环**。
+[English](README.en.md) | 中文
 
-第一版刻意验证最危险、也最能决定后续架构的三件事：
+Copperplate 是一个面向设计师的 AI 协作网站原型工具。它把真实网页放进可操作的设计画布，让设计师能够直接选择页面元素、表达修改意图、审查变更方案，并将批准后的操作安全地同步到结构化设计状态和 React 源码。
 
-- tldraw 画布内同时嵌入桌面与手机两个真实 Vite 页面；
-- 页面元素通过稳定的 `data-uidr` 与 UIDR 节点、画布坐标对应；
-- 设计事务先更新 UIDR，再由 ts-morph 对生成 TSX 做严格局部补丁。
+> 当前版本是 Phase 1 的 M0 技术验证与薄版 M1 原型。意图规划仍使用确定性规则，尚未接入真实模型 Agent。
 
-## 运行
+## 核心能力
+
+- 在 tldraw 画布内并排嵌入桌面端和移动端真实 Vite 页面；
+- 使用稳定的 `data-uidr` 在 DOM、UIDR 与画布坐标之间建立映射；
+- 在预览中直接选择 Hero、标题、正文等页面元素；
+- 将设计意图转换为可审查、可逐项批准的原子操作；
+- 先更新 UIDR，再通过 ts-morph 对生成的 TSX 进行严格局部修改；
+- 支持 scope 校验、版本冲突保护、部分审批和失败回滚；
+- 同步验证桌面端与 390px 移动端布局和横向溢出；
+- 导出包含 React、Vite、Tailwind、UIDR 和设计记录的完整源码项目。
+
+## 工作流程
+
+```text
+Rendered React preview
+        ↓ selection bridge
+Stable data-uidr mapping
+        ↓
+Reviewable design proposal
+        ↓ user approval
+UIDR transaction validation
+        ↓
+Local TSX source patch
+        ↓
+Vite HMR preview update
+```
+
+UIDR 是权威设计状态，生成源码和运行时 DOM 都是它的投影。每次修改都必须声明 scope 和 base revision，并在执行前经过用户批准。
+
+## 快速开始
+
+环境要求：Node.js `>=22.12.0` 和 npm。
 
 ```bash
 npm install
 npm run dev
 ```
 
-打开 `http://localhost:5173`。在任一预览中点击 Hero、标题或正文，输入修改意图；系统会先复述并列出原子操作，支持逐项勾选后再应用。
+打开终端中 Vite 输出的本地地址，然后：
 
-常用检查：
-
-```bash
-npm run typecheck
-npm test
-npm run build
-npm run test:e2e:install
-npm run test:e2e
-```
+1. 在桌面或移动预览中选择一个元素；
+2. 在底部输入设计修改意图；
+3. 审查系统复述、操作目标和验收条件；
+4. 选择需要批准的操作并应用。
 
 演示会真实修改 `src/preview/uidr.json` 和 `src/preview/GeneratedPage.tsx`。恢复初始状态：
 
@@ -33,20 +57,45 @@ npm run test:e2e
 npm run reset:preview
 ```
 
-## 当前实现
+## 开发命令
 
-- UIDR v0.1、事务、部分审批、scope 扩展、版本失配保护；
-- tldraw Page Frame 自定义 shape，桌面 1180px 与手机 390px 并排；
-- iframe 选区桥接、Shift 多选、DOM rect → 画布坐标换算；
-- 高质量响应式咖啡品牌落地页，移动端重组导航、Hero 与内容栅格；
-- 确定性意图规划基线，以及“先复述、后执行”的审批卡片；
-- ts-morph 的文案、`className`、组件 prop 三类局部补丁；
-- UIDR 先提交、源码失败时回滚，事务按 revision 串行化；
-- 双断点溢出报告、FPS 采样、领域/补丁器/API/端到端测试；
-- 浏览器直接导出完整 React/Vite/Tailwind 源码 ZIP，包含 UIDR 与设计决策记录。
+| Command | Purpose |
+| --- | --- |
+| `npm run dev` | 启动 Vite 开发服务器 |
+| `npm run typecheck` | 运行 TypeScript 类型检查 |
+| `npm test` | 运行 Vitest 单元测试 |
+| `npm run build` | 构建生产版本 |
+| `npm run test:e2e:install` | 安装 Playwright Chromium |
+| `npm run test:e2e` | 运行 Playwright 端到端测试 |
+| `npm run reset:preview` | 恢复初始 UIDR 与生成源码 |
 
-## 本版本不包含
+## 项目结构
 
-Pi 模型接入、截图视觉 diff、完整版本快照、导出前干净容器验证、PostgreSQL、BullMQ 与容器沙箱均按计划留在 M1–M3。界面中的便签与箭头也明确标记为 M2，而没有用占位行为冒充完成。
+```text
+src/
+├── canvas/       tldraw Page Frame 与画布集成
+├── domain/       UIDR、事务、scope 和意图规划
+├── patcher/      基于 ts-morph 的局部 TSX 修改
+├── preview/      响应式示例页面与 iframe 选择桥
+├── server/       Vite 开发 API、事务执行与源码导出
+└── App.tsx       Studio 界面与审查交互
+tests/e2e/        Playwright 端到端验证
+plans/            产品、架构和阶段实施计划
+```
 
-权威计划见 [阶段一实施计划](plans/03-phase1-implementation.md)，M0 结论见 [技术验证记录](plans/04-m0-decision-record.md)。
+## 当前范围
+
+当前版本重点验证选择映射、双断点预览、可审查事务和局部源码修改。以下能力尚未包含：
+
+- Pi/OpenAI 或其他真实模型 Agent；
+- 截图视觉 diff 与自动视觉回归判定；
+- 完整版本分支、对比和持久化快照；
+- PostgreSQL、BullMQ 与隔离容器执行环境；
+- 便签、箭头和多人实时协作。
+
+## 文档
+
+- [Phase 1 implementation plan](plans/03-phase1-implementation.md)
+- [M0 technical validation record](plans/04-m0-decision-record.md)
+- [Plans index](plans/README.md)
+
