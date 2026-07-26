@@ -1,0 +1,11 @@
+export function GeneratedPage() {
+  return (
+    <main data-uidr="page_root">
+      <section data-uidr="hero" className="hero-shell">
+        <h1 data-uidr="hero_title">Make something clear</h1>
+        <button data-uidr="hero_cta" className="button button-old">Start now</button>
+      </section>
+      <footer data-uidr="footer">Keep this exactly as it is.</footer>
+    </main>
+  )
+}

@@ -1,0 +1,56 @@
+{
+  "version": "0.1",
+  "revision": "v_seed",
+  "projectId": "project_m0",
+  "name": "M0 fixture",
+  "pages": [
+    {
+      "id": "page_home",
+      "name": "Home",
+      "route": "/",
+      "root": "page_root"
+    }
+  ],
+  "nodes": {
+    "page_root": {
+      "id": "page_root",
+      "role": "page",
+      "children": ["hero", "footer"],
+      "provenance": { "createdBy": "system" }
+    },
+    "hero": {
+      "id": "hero",
+      "role": "hero",
+      "children": ["hero_title", "hero_cta"],
+      "className": "hero-shell",
+      "provenance": { "createdBy": "system" }
+    },
+    "hero_title": {
+      "id": "hero_title",
+      "role": "heading",
+      "children": [],
+      "content": { "text": "Make something clear" },
+      "provenance": { "createdBy": "system" }
+    },
+    "hero_cta": {
+      "id": "hero_cta",
+      "role": "button",
+      "children": [],
+      "content": { "text": "Start now" },
+      "className": "button button-old",
+      "provenance": { "createdBy": "system" }
+    },
+    "footer": {
+      "id": "footer",
+      "role": "footer",
+      "children": [],
+      "content": { "text": "Keep this exactly as it is." },
+      "provenance": { "createdBy": "system" }
+    }
+  },
+  "tokens": {},
+  "breakpoints": [
+    { "id": "mobile", "label": "Mobile", "width": 375 },
+    { "id": "desktop", "label": "Desktop", "width": 1440 }
+  ]
+}
