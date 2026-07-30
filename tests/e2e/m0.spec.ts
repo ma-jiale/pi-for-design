@@ -57,9 +57,17 @@ test('moves, minimizes, restores, and persists the terminal window', async ({ pa
   expect(moved?.x).not.toBe(before.x)
   expect(moved?.y).not.toBe(before.y)
 
+  const minimizeButton = page.getByRole('button', { name: 'Minimize agent terminal' })
+  const minimizeBounds = await minimizeButton.boundingBox()
   await page.getByRole('button', { name: 'Minimize agent terminal' }).click()
   await expect(terminal).toHaveCount(0)
-  await expect(page.getByRole('button', { name: 'Restore agent terminal' })).toBeVisible()
+  const launcher = page.getByRole('button', { name: 'Restore agent terminal' })
+  await expect(launcher).toBeVisible()
+  const launcherBounds = await launcher.boundingBox()
+  const launcherRight = (launcherBounds?.x ?? 0) + (launcherBounds?.width ?? 0)
+  const minimizeRight = (minimizeBounds?.x ?? 0) + (minimizeBounds?.width ?? 0)
+  expect(Math.abs(launcherRight - minimizeRight)).toBeLessThanOrEqual(1)
+  expect(launcherBounds?.y).toBeCloseTo(moved?.y ?? 0, 0)
 
   await page.reload()
   await expect(page.getByRole('button', { name: 'Restore agent terminal' })).toBeVisible()

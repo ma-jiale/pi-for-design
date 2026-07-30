@@ -84,7 +84,7 @@ export function FloatingAgentTerminal({
     const onResize = () => {
       setWindowState((current) => ({
         ...current,
-        ...clampPosition(current.x, current.y, current.minimized),
+        ...clampPosition(current.x, current.y, false),
       }))
     }
     window.addEventListener('resize', onResize)
@@ -133,19 +133,23 @@ export function FloatingAgentTerminal({
     setWindowState((current) => ({
       ...current,
       minimized,
-      ...clampPosition(current.x, current.y, minimized),
+      ...clampPosition(current.x, current.y, false),
     }))
     if (!minimized) window.setTimeout(() => inputRef.current?.focus(), 0)
   }
 
-  const style = { left: windowState.x, top: windowState.y }
+  const terminalStyle = { left: windowState.x, top: windowState.y }
+  const launcherStyle = {
+    left: windowState.x + TERMINAL_SIZE - MINIMIZED_SIZE,
+    top: windowState.y,
+  }
 
   if (windowState.minimized) {
     return (
       <button
         type="button"
         className="terminal-launcher"
-        style={style}
+        style={launcherStyle}
         aria-label="Restore agent terminal"
         onClick={() => setMinimized(false)}
       >
@@ -155,7 +159,7 @@ export function FloatingAgentTerminal({
   }
 
   return (
-    <section className="agent-terminal" style={style} aria-label="Agent terminal">
+    <section className="agent-terminal" style={terminalStyle} aria-label="Agent terminal">
       <header className="terminal-titlebar" onPointerDown={startDrag}>
         <span>AGENT TERMINAL</span>
         <button type="button" aria-label="Minimize agent terminal" onClick={() => setMinimized(true)}>

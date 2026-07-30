@@ -1,12 +1,12 @@
 {
   "version": "0.1",
-  "revision": "v_84756dff-4c7c-485a-9204-f3a42348a32a",
+  "revision": "v_b191b77c-c70c-4be8-ba3b-f9c86ab80813",
   "projectId": "copperplate-agent-project",
-  "name": "林墨的个人作品集",
+  "name": "林墨的学术主页",
   "pages": [
     {
       "id": "desktop-page",
-      "name": "林墨的个人作品集",
+      "name": "林墨的学术主页",
       "route": "/",
       "root": "page_root"
     }
@@ -26,7 +26,7 @@
       },
       "provenance": {
         "createdBy": "ai",
-        "transactionId": "tx_7cd81cb7-348f-4892-9de6-72f0c0e134e3"
+        "transactionId": "tx_a034c9a0-59ee-434c-9fcf-11c24c9554f4"
       }
     },
     "page_header_brand": {
@@ -41,7 +41,7 @@
       },
       "provenance": {
         "createdBy": "ai",
-        "transactionId": "tx_7cd81cb7-348f-4892-9de6-72f0c0e134e3"
+        "transactionId": "tx_a034c9a0-59ee-434c-9fcf-11c24c9554f4"
       }
     },
     "page_header_nav": {
@@ -58,7 +58,7 @@
       },
       "provenance": {
         "createdBy": "ai",
-        "transactionId": "tx_7cd81cb7-348f-4892-9de6-72f0c0e134e3"
+        "transactionId": "tx_a034c9a0-59ee-434c-9fcf-11c24c9554f4"
       }
     },
     "page_header_nav_0": {
@@ -66,14 +66,14 @@
       "role": "link",
       "children": [],
       "content": {
-        "text": "项目"
+        "text": "研究"
       },
       "source": {
         "pageSpecPath": "header.nav.0"
       },
       "provenance": {
         "createdBy": "ai",
-        "transactionId": "tx_7cd81cb7-348f-4892-9de6-72f0c0e134e3"
+        "transactionId": "tx_a034c9a0-59ee-434c-9fcf-11c24c9554f4"
       }
     },
     "page_header_nav_1": {
@@ -81,14 +81,14 @@
       "role": "link",
       "children": [],
       "content": {
-        "text": "关于"
+        "text": "简介"
       },
       "source": {
         "pageSpecPath": "header.nav.1"
       },
       "provenance": {
         "createdBy": "ai",
-        "transactionId": "tx_7cd81cb7-348f-4892-9de6-72f0c0e134e3"
+        "transactionId": "tx_a034c9a0-59ee-434c-9fcf-11c24c9554f4"
       }
     },
     "page_header_nav_2": {
@@ -96,14 +96,14 @@
       "role": "link",
       "children": [],
       "content": {
-        "text": "经历"
+        "text": "成果"
       },
       "source": {
         "pageSpecPath": "header.nav.2"
       },
       "provenance": {
         "createdBy": "ai",
-        "transactionId": "tx_7cd81cb7-348f-4892-9de6-72f0c0e134e3"
+        "transactionId": "tx_a034c9a0-59ee-434c-9fcf-11c24c9554f4"
       }
     },
     "page_header_action": {
@@ -118,7 +118,7 @@
       },
       "provenance": {
         "createdBy": "ai",
-        "transactionId": "tx_7cd81cb7-348f-4892-9de6-72f0c0e134e3"
+        "transactionId": "tx_a034c9a0-59ee-434c-9fcf-11c24c9554f4"
       }
     },
     "page_hero": {
@@ -134,7 +134,7 @@
       },
       "provenance": {
         "createdBy": "ai",
-        "transactionId": "tx_7cd81cb7-348f-4892-9de6-72f0c0e134e3"
+        "transactionId": "tx_a034c9a0-59ee-434c-9fcf-11c24c9554f4"
       }
     },
     "page_hero_copy": {
@@ -152,7 +152,7 @@
       },
       "provenance": {
         "createdBy": "ai",
-        "transactionId": "tx_7cd81cb7-348f-4892-9de6-72f0c0e134e3"
+        "transactionId": "tx_a034c9a0-59ee-434c-9fcf-11c24c9554f4"
       }
     },
     "page_hero_eyebrow": {
@@ -167,7 +167,7 @@
       },
       "provenance": {
         "createdBy": "ai",
-        "transactionId": "tx_7cd81cb7-348f-4892-9de6-72f0c0e134e3"
+        "transactionId": "tx_a034c9a0-59ee-434c-9fcf-11c24c9554f4"
       }
     },
     "page_hero_heading": {
@@ -175,14 +175,14 @@
       "role": "heading",
       "children": [],
       "content": {
-        "heading": "你好，我是林墨。我用代码把想法变成可靠的产品。"
+        "heading": "林墨的学术主页：面向可信软件系统与人机协作的研究实践"
       },
       "source": {
         "pageSpecPath": "hero.heading"
       },
       "provenance": {
         "createdBy": "ai",
-        "transactionId": "tx_7cd81cb7-348f-4892-9de6-72f0c0e134e3"
+        "transactionId": "tx_a034c9a0-59ee-434c-9fcf-11c24c9554f4"
       }
     },
     "page_hero_body": {
@@ -197,7 +197,7 @@
       },
       "provenance": {
         "createdBy": "ai",
-        "transactionId": "tx_7cd81cb7-348f-4892-9de6-72f0c0e134e3"
+        "transactionId": "tx_a034c9a0-59ee-434c-9fcf-11c24c9554f4"
       }
     },
     "page_hero_actions": {
@@ -213,7 +213,7 @@
       },
       "provenance": {
         "createdBy": "ai",
-        "transactionId": "tx_7cd81cb7-348f-4892-9de6-72f0c0e134e3"
+        "transactionId": "tx_a034c9a0-59ee-434c-9fcf-11c24c9554f4"
       }
     },
     "page_hero_primary_action": {
@@ -228,7 +228,7 @@
       },
       "provenance": {
         "createdBy": "ai",
-        "transactionId": "tx_7cd81cb7-348f-4892-9de6-72f0c0e134e3"
+        "transactionId": "tx_a034c9a0-59ee-434c-9fcf-11c24c9554f4"
       }
     },
     "page_hero_secondary_action": {
@@ -243,7 +243,7 @@
       },
       "provenance": {
         "createdBy": "ai",
-        "transactionId": "tx_7cd81cb7-348f-4892-9de6-72f0c0e134e3"
+        "transactionId": "tx_a034c9a0-59ee-434c-9fcf-11c24c9554f4"
       }
     },
     "page_hero_visual": {
@@ -259,7 +259,7 @@
       },
       "provenance": {
         "createdBy": "ai",
-        "transactionId": "tx_7cd81cb7-348f-4892-9de6-72f0c0e134e3"
+        "transactionId": "tx_a034c9a0-59ee-434c-9fcf-11c24c9554f4"
       }
     },
     "section_work": {
@@ -275,7 +275,7 @@
       },
       "provenance": {
         "createdBy": "ai",
-        "transactionId": "tx_7cd81cb7-348f-4892-9de6-72f0c0e134e3"
+        "transactionId": "tx_a034c9a0-59ee-434c-9fcf-11c24c9554f4"
       }
     },
     "section_work_heading_group": {
@@ -291,7 +291,7 @@
       },
       "provenance": {
         "createdBy": "ai",
-        "transactionId": "tx_7cd81cb7-348f-4892-9de6-72f0c0e134e3"
+        "transactionId": "tx_a034c9a0-59ee-434c-9fcf-11c24c9554f4"
       }
     },
     "section_work_heading": {
@@ -299,14 +299,14 @@
       "role": "heading",
       "children": [],
       "content": {
-        "heading": "近期项目"
+        "heading": "近期研究与项目"
       },
       "source": {
         "pageSpecPath": "sections.work.heading"
       },
       "provenance": {
         "createdBy": "ai",
-        "transactionId": "tx_7cd81cb7-348f-4892-9de6-72f0c0e134e3"
+        "transactionId": "tx_a034c9a0-59ee-434c-9fcf-11c24c9554f4"
       }
     },
     "section_work_body": {
@@ -314,14 +314,14 @@
       "role": "text",
       "children": [],
       "content": {
-        "text": "从产品原型到可维护的生产系统，这些项目体现了我解决真实问题的方式。"
+        "text": "关注软件工程、开发者工具与智能系统交互，强调可复现方法、系统实现与开放协作。"
       },
       "source": {
         "pageSpecPath": "sections.work.body"
       },
       "provenance": {
         "createdBy": "ai",
-        "transactionId": "tx_7cd81cb7-348f-4892-9de6-72f0c0e134e3"
+        "transactionId": "tx_a034c9a0-59ee-434c-9fcf-11c24c9554f4"
       }
     },
     "section_work_items": {
@@ -338,7 +338,7 @@
       },
       "provenance": {
         "createdBy": "ai",
-        "transactionId": "tx_7cd81cb7-348f-4892-9de6-72f0c0e134e3"
+        "transactionId": "tx_a034c9a0-59ee-434c-9fcf-11c24c9554f4"
       }
     },
     "section_work_item_0": {
@@ -346,15 +346,15 @@
       "role": "card",
       "children": [],
       "content": {
-        "heading": "DevFlow 开发者工作台",
-        "body": "整合任务、代码审查与发布状态的轻量工作台，让个人开发者更专注于交付。"
+        "heading": "可信开发者工作流研究",
+        "body": "围绕代码审查、任务协同与发布流程，研究如何通过工具设计提升软件交付的可解释性与可靠性。"
       },
       "source": {
         "pageSpecPath": "sections.work.items.0"
       },
       "provenance": {
         "createdBy": "ai",
-        "transactionId": "tx_7cd81cb7-348f-4892-9de6-72f0c0e134e3"
+        "transactionId": "tx_a034c9a0-59ee-434c-9fcf-11c24c9554f4"
       }
     },
     "section_work_item_1": {
@@ -362,15 +362,15 @@
       "role": "card",
       "children": [],
       "content": {
-        "heading": "Open Notes 开源知识库",
-        "body": "支持 Markdown、全文检索与双向链接的个人知识管理工具，适合长期积累技术笔记。"
+        "heading": "知识组织与学术笔记系统",
+        "body": "探索 Markdown、全文检索与双向链接在研究资料管理中的应用，支持长期积累、引用追踪与主题演化分析。"
       },
       "source": {
         "pageSpecPath": "sections.work.items.1"
       },
       "provenance": {
         "createdBy": "ai",
-        "transactionId": "tx_7cd81cb7-348f-4892-9de6-72f0c0e134e3"
+        "transactionId": "tx_a034c9a0-59ee-434c-9fcf-11c24c9554f4"
       }
     },
     "section_work_item_2": {
@@ -378,15 +378,15 @@
       "role": "card",
       "children": [],
       "content": {
-        "heading": "API Monitor 服务监控",
-        "body": "面向小型团队的 API 可用性监控工具，提供实时告警、延迟趋势与事件记录。"
+        "heading": "服务可观测性与系统监测",
+        "body": "构建面向小型研究团队与开源项目的 API 监测工具，用于分析可用性、延迟趋势与故障事件。"
       },
       "source": {
         "pageSpecPath": "sections.work.items.2"
       },
       "provenance": {
         "createdBy": "ai",
-        "transactionId": "tx_7cd81cb7-348f-4892-9de6-72f0c0e134e3"
+        "transactionId": "tx_a034c9a0-59ee-434c-9fcf-11c24c9554f4"
       }
     },
     "section_about": {
@@ -402,7 +402,7 @@
       },
       "provenance": {
         "createdBy": "ai",
-        "transactionId": "tx_7cd81cb7-348f-4892-9de6-72f0c0e134e3"
+        "transactionId": "tx_a034c9a0-59ee-434c-9fcf-11c24c9554f4"
       }
     },
     "section_about_image": {
@@ -410,7 +410,7 @@
       "role": "image",
       "children": [],
       "content": {
-        "alt": "开发者在笔记本电脑前进行编程工作",
+        "alt": "研究人员在笔记本电脑前进行编程与资料整理",
         "src": "https://images.unsplash.com/photo-1516321318423-f06f85e504b3?auto=format&fit=crop&w=1200&q=85"
       },
       "source": {
@@ -418,7 +418,7 @@
       },
       "provenance": {
         "createdBy": "ai",
-        "transactionId": "tx_7cd81cb7-348f-4892-9de6-72f0c0e134e3"
+        "transactionId": "tx_a034c9a0-59ee-434c-9fcf-11c24c9554f4"
       }
     },
     "section_about_copy": {
@@ -434,7 +434,7 @@
       },
       "provenance": {
         "createdBy": "ai",
-        "transactionId": "tx_7cd81cb7-348f-4892-9de6-72f0c0e134e3"
+        "transactionId": "tx_a034c9a0-59ee-434c-9fcf-11c24c9554f4"
       }
     },
     "section_about_heading": {
@@ -442,14 +442,14 @@
       "role": "heading",
       "children": [],
       "content": {
-        "heading": "在设计思维与工程质量之间找到平衡"
+        "heading": "以问题驱动的研究与工程实践"
       },
       "source": {
         "pageSpecPath": "sections.about.heading"
       },
       "provenance": {
         "createdBy": "ai",
-        "transactionId": "tx_7cd81cb7-348f-4892-9de6-72f0c0e134e3"
+        "transactionId": "tx_a034c9a0-59ee-434c-9fcf-11c24c9554f4"
       }
     },
     "section_about_body": {
@@ -457,14 +457,14 @@
       "role": "text",
       "children": [],
       "content": {
-        "text": "我是一名专注于现代 Web 技术的独立开发者，喜欢将复杂需求拆解为清晰、可维护的系统。日常使用 TypeScript、React、Node.js 与云原生工具，也持续参与开源协作和技术写作。"
+        "text": "我关注现代 Web 系统、开发者工具与人机协作场景中的实际问题，重视研究问题的清晰定义、实验过程的可复现性，以及原型系统对真实使用场景的解释能力。日常使用 TypeScript、React、Node.js 与云原生工具开展系统构建，也持续参与开源协作和技术写作。"
       },
       "source": {
         "pageSpecPath": "sections.about.body"
       },
       "provenance": {
         "createdBy": "ai",
-        "transactionId": "tx_7cd81cb7-348f-4892-9de6-72f0c0e134e3"
+        "transactionId": "tx_a034c9a0-59ee-434c-9fcf-11c24c9554f4"
       }
     },
     "section_proof": {
@@ -477,14 +477,14 @@
         "section_proof_item_3"
       ],
       "content": {
-        "heading": "持续构建，保持开放"
+        "heading": "学术与开源成果"
       },
       "source": {
         "pageSpecPath": "sections.proof"
       },
       "provenance": {
         "createdBy": "ai",
-        "transactionId": "tx_7cd81cb7-348f-4892-9de6-72f0c0e134e3"
+        "transactionId": "tx_a034c9a0-59ee-434c-9fcf-11c24c9554f4"
       }
     },
     "section_proof_item_0": {
@@ -500,7 +500,7 @@
       },
       "provenance": {
         "createdBy": "ai",
-        "transactionId": "tx_7cd81cb7-348f-4892-9de6-72f0c0e134e3"
+        "transactionId": "tx_a034c9a0-59ee-434c-9fcf-11c24c9554f4"
       }
     },
     "section_proof_item_1": {
@@ -516,7 +516,7 @@
       },
       "provenance": {
         "createdBy": "ai",
-        "transactionId": "tx_7cd81cb7-348f-4892-9de6-72f0c0e134e3"
+        "transactionId": "tx_a034c9a0-59ee-434c-9fcf-11c24c9554f4"
       }
     },
     "section_proof_item_2": {
@@ -525,14 +525,14 @@
       "children": [],
       "content": {
         "heading": "5年",
-        "text": "开发经验"
+        "text": "研究与开发经验"
       },
       "source": {
         "pageSpecPath": "sections.proof.items.2"
       },
       "provenance": {
         "createdBy": "ai",
-        "transactionId": "tx_7cd81cb7-348f-4892-9de6-72f0c0e134e3"
+        "transactionId": "tx_a034c9a0-59ee-434c-9fcf-11c24c9554f4"
       }
     },
     "section_proof_item_3": {
@@ -541,14 +541,14 @@
       "children": [],
       "content": {
         "heading": "30+",
-        "text": "技术文章"
+        "text": "技术文章与笔记"
       },
       "source": {
         "pageSpecPath": "sections.proof.items.3"
       },
       "provenance": {
         "createdBy": "ai",
-        "transactionId": "tx_7cd81cb7-348f-4892-9de6-72f0c0e134e3"
+        "transactionId": "tx_a034c9a0-59ee-434c-9fcf-11c24c9554f4"
       }
     },
     "section_contact": {
@@ -565,7 +565,7 @@
       },
       "provenance": {
         "createdBy": "ai",
-        "transactionId": "tx_7cd81cb7-348f-4892-9de6-72f0c0e134e3"
+        "transactionId": "tx_a034c9a0-59ee-434c-9fcf-11c24c9554f4"
       }
     },
     "section_contact_heading": {
@@ -573,14 +573,14 @@
       "role": "heading",
       "children": [],
       "content": {
-        "heading": "有一个值得实现的想法？"
+        "heading": "欢迎学术交流与项目合作"
       },
       "source": {
         "pageSpecPath": "sections.contact.heading"
       },
       "provenance": {
         "createdBy": "ai",
-        "transactionId": "tx_7cd81cb7-348f-4892-9de6-72f0c0e134e3"
+        "transactionId": "tx_a034c9a0-59ee-434c-9fcf-11c24c9554f4"
       }
     },
     "section_contact_body": {
@@ -588,14 +588,14 @@
       "role": "text",
       "children": [],
       "content": {
-        "text": "无论是开源协作、产品开发还是技术交流，都欢迎给我发邮件。"
+        "text": "如需讨论研究合作、开源项目、论文复现或技术写作，欢迎通过邮件联系。"
       },
       "source": {
         "pageSpecPath": "sections.contact.body"
       },
       "provenance": {
         "createdBy": "ai",
-        "transactionId": "tx_7cd81cb7-348f-4892-9de6-72f0c0e134e3"
+        "transactionId": "tx_a034c9a0-59ee-434c-9fcf-11c24c9554f4"
       }
     },
     "section_contact_action": {
@@ -610,7 +610,7 @@
       },
       "provenance": {
         "createdBy": "ai",
-        "transactionId": "tx_7cd81cb7-348f-4892-9de6-72f0c0e134e3"
+        "transactionId": "tx_a034c9a0-59ee-434c-9fcf-11c24c9554f4"
       }
     },
     "page_footer": {
@@ -627,7 +627,7 @@
       },
       "provenance": {
         "createdBy": "ai",
-        "transactionId": "tx_7cd81cb7-348f-4892-9de6-72f0c0e134e3"
+        "transactionId": "tx_a034c9a0-59ee-434c-9fcf-11c24c9554f4"
       }
     },
     "page_footer_brand": {
@@ -643,7 +643,7 @@
       },
       "provenance": {
         "createdBy": "ai",
-        "transactionId": "tx_7cd81cb7-348f-4892-9de6-72f0c0e134e3"
+        "transactionId": "tx_a034c9a0-59ee-434c-9fcf-11c24c9554f4"
       }
     },
     "page_footer_links": {
@@ -659,7 +659,7 @@
       },
       "provenance": {
         "createdBy": "ai",
-        "transactionId": "tx_7cd81cb7-348f-4892-9de6-72f0c0e134e3"
+        "transactionId": "tx_a034c9a0-59ee-434c-9fcf-11c24c9554f4"
       }
     },
     "page_footer_link_0": {
@@ -674,7 +674,7 @@
       },
       "provenance": {
         "createdBy": "ai",
-        "transactionId": "tx_7cd81cb7-348f-4892-9de6-72f0c0e134e3"
+        "transactionId": "tx_a034c9a0-59ee-434c-9fcf-11c24c9554f4"
       }
     },
     "page_footer_link_1": {
@@ -689,7 +689,7 @@
       },
       "provenance": {
         "createdBy": "ai",
-        "transactionId": "tx_7cd81cb7-348f-4892-9de6-72f0c0e134e3"
+        "transactionId": "tx_a034c9a0-59ee-434c-9fcf-11c24c9554f4"
       }
     },
     "page_footer_copyright": {
@@ -704,7 +704,7 @@
       },
       "provenance": {
         "createdBy": "ai",
-        "transactionId": "tx_7cd81cb7-348f-4892-9de6-72f0c0e134e3"
+        "transactionId": "tx_a034c9a0-59ee-434c-9fcf-11c24c9554f4"
       }
     },
     "page_root": {
@@ -722,7 +722,7 @@
       "content": {},
       "provenance": {
         "createdBy": "ai",
-        "transactionId": "tx_7cd81cb7-348f-4892-9de6-72f0c0e134e3"
+        "transactionId": "tx_a034c9a0-59ee-434c-9fcf-11c24c9554f4"
       }
     }
   },
@@ -732,7 +732,7 @@
     "color.surface": "#f3f5f4",
     "color.text": "#17201c",
     "color.muted": "#66716b",
-    "color.accent": "#176b4d"
+    "color.accent": "#234f7a"
   },
   "breakpoints": [
     {
@@ -743,6 +743,6 @@
   ],
   "provenance": {
     "pageSpecSchemaVersion": "1",
-    "transactionId": "tx_7cd81cb7-348f-4892-9de6-72f0c0e134e3"
+    "transactionId": "tx_a034c9a0-59ee-434c-9fcf-11c24c9554f4"
   }
 }
