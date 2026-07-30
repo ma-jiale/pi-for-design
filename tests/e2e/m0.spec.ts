@@ -152,7 +152,9 @@ test('generates a complete website, supports a second edit, and restores the ses
   await page.goto('./')
 
   const input = page.getByRole('textbox', { name: 'Message the agent' })
+  const artboard = page.locator('.desktop-page-frame')
   const blankDesktop = page.frameLocator('iframe[data-preview-frame="desktop"]')
+  await expect(artboard).toHaveAttribute('data-page-height', '760')
   await expect(blankDesktop.locator('[data-uidr="page_root"]')).toHaveAttribute(
     'aria-hidden',
     'true',
@@ -168,6 +170,12 @@ test('generates a complete website, supports a second edit, and restores the ses
   const desktop = page.frameLocator('iframe[data-preview-frame="desktop"]')
   await expect(desktop.getByRole('link', { name: 'FORM / FIELD', exact: true })).toBeVisible()
   await expect(desktop.getByText('Spaces shaped around how life actually unfolds.')).toBeVisible()
+  await expect.poll(async () => Number(await artboard.getAttribute('data-page-height'))).toBeGreaterThan(760)
+  const longPageMetrics = await desktop.locator('[data-uidr="page_root"]').evaluate((element) => ({
+    contentHeight: Math.ceil(element.getBoundingClientRect().height),
+    viewportHeight: window.innerHeight,
+  }))
+  expect(longPageMetrics.viewportHeight).toBe(longPageMetrics.contentHeight)
 
   await input.fill('Change the headline to "Coffee worth lingering over."')
   await page.getByRole('button', { name: 'Send message' }).click()

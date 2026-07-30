@@ -91,6 +91,7 @@ const UIDR_SELECTOR = "[data-uidr]";
 const SELECTED_ATTRIBUTE = "data-preview-selected";
 const HOVER_ATTRIBUTE = "data-preview-hover";
 const PREVIEW_SOURCE = "copperplate-preview";
+const MIN_PREVIEW_HEIGHT = 760;
 const frameId = new URLSearchParams(window.location.search).get("frameId") ?? "preview";
 
 function round(value: number): number {
@@ -99,6 +100,20 @@ function round(value: number): number {
 
 function getBreakpoint(): PreviewBreakpoint {
   return window.innerWidth <= 720 ? "mobile" : "desktop";
+}
+
+function getPreviewContentHeight(): number {
+  const previewRoot = document.getElementById("preview-root");
+  const pageRoot = previewRoot?.querySelector<HTMLElement>(UIDR_SELECTOR);
+  const target = pageRoot ?? previewRoot;
+  if (!target) return MIN_PREVIEW_HEIGHT;
+
+  return Math.max(
+    MIN_PREVIEW_HEIGHT,
+    Math.ceil(target.getBoundingClientRect().height),
+    target.offsetHeight,
+    target.scrollHeight,
+  );
 }
 
 function getViewportSnapshot(): ViewportSnapshot {
@@ -287,6 +302,23 @@ export function installPreviewBridge(): () => void {
     window.parent.postMessage(message, "*");
   };
 
+  const postGeometry = (reason: "resize" | "scroll" | "render"): void => {
+    const viewport = getViewportSnapshot();
+    window.parent.postMessage(
+      {
+        type: "preview:geometry",
+        source: PREVIEW_SOURCE,
+        version: 1,
+        frameId,
+        reason,
+        contentHeight: getPreviewContentHeight(),
+        viewport,
+        overflow: viewport.overflow,
+      },
+      "*",
+    );
+  };
+
   const setSelection = (
     nodeIds: string[],
     reason: SelectionReason,
@@ -365,6 +397,7 @@ export function installPreviewBridge(): () => void {
     window.cancelAnimationFrame(animationFrame);
     animationFrame = window.requestAnimationFrame(() => {
       paintSelection();
+      postGeometry(reason);
       if (selectedNodeIds.length > 0) {
         postSelection(reason);
       }
@@ -392,19 +425,22 @@ export function installPreviewBridge(): () => void {
     );
   };
   const mutationObserver = new MutationObserver(() => scheduleGeometryMessage("render"));
+  const resizeObserver = new ResizeObserver(() => scheduleGeometryMessage("resize"));
+  const previewRoot = document.getElementById("preview-root") ?? document.body;
 
   document.addEventListener("click", onClick, true);
   window.addEventListener("message", onMessage);
   window.addEventListener("resize", onResize, { passive: true });
   window.addEventListener("scroll", onScroll, { passive: true });
   window.addEventListener("wheel", onWheel, { passive: false });
-  mutationObserver.observe(document.getElementById("preview-root") ?? document.body, {
+  mutationObserver.observe(previewRoot, {
     childList: true,
     attributes: true,
     attributeFilter: ["class", "style"],
     characterData: true,
     subtree: true,
   });
+  resizeObserver.observe(previewRoot);
 
   window.requestAnimationFrame(() => {
     const viewport = getViewportSnapshot();
@@ -415,6 +451,7 @@ export function installPreviewBridge(): () => void {
         version: 1,
         frameId,
         breakpoint: getBreakpoint(),
+        contentHeight: getPreviewContentHeight(),
         viewport,
         overflow: viewport.overflow,
       },
@@ -425,6 +462,7 @@ export function installPreviewBridge(): () => void {
   return () => {
     window.cancelAnimationFrame(animationFrame);
     mutationObserver.disconnect();
+    resizeObserver.disconnect();
     document.removeEventListener("click", onClick, true);
     window.removeEventListener("message", onMessage);
     window.removeEventListener("resize", onResize);

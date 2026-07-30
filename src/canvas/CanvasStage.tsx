@@ -20,7 +20,8 @@ interface PanState {
 }
 
 const FRAME_WIDTH = 1180
-const FRAME_HEIGHT = 760
+const DEFAULT_FRAME_HEIGHT = 760
+const MAX_FRAME_HEIGHT = 20_000
 const MIN_SCALE = 0.2
 const MAX_SCALE = 1.5
 const ZOOM_SENSITIVITY = 0.003
@@ -31,7 +32,7 @@ function clampScale(scale: number) {
 
 function normalizeWheelDelta(delta: number, deltaMode: number) {
   if (deltaMode === WheelEvent.DOM_DELTA_LINE) return delta * 16
-  if (deltaMode === WheelEvent.DOM_DELTA_PAGE) return delta * FRAME_HEIGHT
+  if (deltaMode === WheelEvent.DOM_DELTA_PAGE) return delta * DEFAULT_FRAME_HEIGHT
   return delta
 }
 
@@ -42,8 +43,10 @@ interface CanvasStageProps {
 export function CanvasStage({ previewRevision }: CanvasStageProps) {
   const containerRef = useRef<HTMLDivElement>(null)
   const iframeRef = useRef<HTMLIFrameElement>(null)
+  const frameHeightRef = useRef(DEFAULT_FRAME_HEIGHT)
   const [view, setView] = useState<ViewState>({ x: 100, y: 80, scale: 0.8 })
   const [panState, setPanState] = useState<PanState | null>(null)
+  const [frameHeight, setFrameHeight] = useState(DEFAULT_FRAME_HEIGHT)
 
   const zoomAt = useCallback((pointerX: number, pointerY: number, deltaY: number) => {
     setView((current) => {
@@ -87,13 +90,14 @@ export function CanvasStage({ previewRevision }: CanvasStageProps) {
     const container = containerRef.current
     if (!container) return
     const bounds = container.getBoundingClientRect()
+    const currentFrameHeight = frameHeightRef.current
     const scale = clampScale(
-      Math.min((bounds.width - 120) / FRAME_WIDTH, (bounds.height - 100) / FRAME_HEIGHT, 1),
+      Math.min((bounds.width - 120) / FRAME_WIDTH, (bounds.height - 100) / currentFrameHeight, 1),
     )
     setView({
       scale,
       x: (bounds.width - FRAME_WIDTH * scale) / 2,
-      y: (bounds.height - FRAME_HEIGHT * scale) / 2,
+      y: (bounds.height - currentFrameHeight * scale) / 2,
     })
   }, [])
 
@@ -148,10 +152,24 @@ export function CanvasStage({ previewRevision }: CanvasStageProps) {
   }, [panState])
 
   useLayoutEffect(() => {
-    const onPreviewWheel = (event: MessageEvent) => {
+    const onPreviewMessage = (event: MessageEvent) => {
       if (event.origin !== window.location.origin) return
       const message = event.data as Record<string, unknown>
-      if (message?.source !== 'copperplate-preview' || message.type !== 'preview:wheel') return
+      if (message?.source !== 'copperplate-preview') return
+
+      if (message.type === 'preview:ready' || message.type === 'preview:geometry') {
+        const rawHeight = Number(message.contentHeight)
+        if (!Number.isFinite(rawHeight)) return
+        const nextHeight = Math.min(
+          MAX_FRAME_HEIGHT,
+          Math.max(DEFAULT_FRAME_HEIGHT, Math.ceil(rawHeight)),
+        )
+        frameHeightRef.current = nextHeight
+        setFrameHeight((current) => (current === nextHeight ? current : nextHeight))
+        return
+      }
+
+      if (message.type !== 'preview:wheel') return
 
       const container = containerRef.current
       const iframe = iframeRef.current
@@ -181,8 +199,8 @@ export function CanvasStage({ previewRevision }: CanvasStageProps) {
       )
     }
 
-    window.addEventListener('message', onPreviewWheel)
-    return () => window.removeEventListener('message', onPreviewWheel)
+    window.addEventListener('message', onPreviewMessage)
+    return () => window.removeEventListener('message', onPreviewMessage)
   }, [applyWheelGesture])
 
   const startPan = (event: ReactPointerEvent<HTMLDivElement>) => {
@@ -209,7 +227,11 @@ export function CanvasStage({ previewRevision }: CanvasStageProps) {
     >
       <div
         className="desktop-page-frame"
-        style={{ transform: `translate3d(${view.x}px, ${view.y}px, 0) scale(${view.scale})` }}
+        data-page-height={frameHeight}
+        style={{
+          height: frameHeight,
+          transform: `translate3d(${view.x}px, ${view.y}px, 0) scale(${view.scale})`,
+        }}
       >
         <iframe
           ref={iframeRef}
@@ -217,6 +239,7 @@ export function CanvasStage({ previewRevision }: CanvasStageProps) {
           src={`${import.meta.env.BASE_URL}preview.html?frameId=desktop&breakpoint=desktop&projectVersion=${encodeURIComponent(previewRevision)}`}
           title="Desktop website preview"
           sandbox="allow-scripts allow-same-origin"
+          style={{ height: frameHeight }}
         />
       </div>
     </div>
