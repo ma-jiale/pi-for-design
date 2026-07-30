@@ -6,7 +6,7 @@ export default defineConfig({
   retries: 0,
   reporter: [['list'], ['html', { open: 'never' }]],
   use: {
-    baseURL: 'http://127.0.0.1:5173/copper/',
+    baseURL: 'http://127.0.0.1:5174/copper/',
     trace: 'retain-on-failure',
     screenshot: 'only-on-failure',
   },
@@ -17,9 +17,10 @@ export default defineConfig({
     },
   ],
   webServer: {
-    command: 'npm run dev',
-    url: 'http://127.0.0.1:5173/copper/',
-    reuseExistingServer: true,
+    command:
+      'COPPERPLATE_MODEL_PROVIDER=fixture COPPERPLATE_SESSION_DATA_PATH=.copperplate-data/e2e-sessions npm run dev -- --port 5174',
+    url: 'http://127.0.0.1:5174/copper/',
+    reuseExistingServer: false,
     timeout: 120_000,
   },
 })

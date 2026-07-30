@@ -111,7 +111,7 @@ test('supports trackpad pan, pinch zoom, pointer pan, and preview selection', as
 
   const desktop = page.frameLocator('iframe[data-preview-frame="desktop"]')
   const beforePreviewPan = await frame.boundingBox()
-  await desktop.locator('[data-uidr="node_hero_body"]').hover()
+  await desktop.locator('[data-uidr="page_root"]').hover()
   await page.mouse.wheel(-45, 60)
   await expect.poll(async () => (await frame.boundingBox())?.x).not.toBe(beforePreviewPan?.x)
   await expect.poll(async () => (await frame.boundingBox())?.y).not.toBe(beforePreviewPan?.y)
@@ -133,23 +133,52 @@ test('supports trackpad pan, pinch zoom, pointer pan, and preview selection', as
   expect(afterPan?.x).not.toBe(beforePan?.x)
   expect(afterPan?.y).not.toBe(beforePan?.y)
 
-  await desktop.locator('[data-uidr="node_hero_body"]').click()
-  await expect(desktop.locator('[data-uidr="node_hero_body"]')).toHaveAttribute(
+  await desktop.locator('[data-uidr="page_root"]').click()
+  await expect(desktop.locator('[data-uidr="page_root"]')).toHaveAttribute(
     'data-preview-selected',
     'true',
   )
 })
 
-test('applies a terminal instruction and reports the result in the conversation', async ({ page }) => {
+test('generates a complete website, supports a second edit, and restores the session', async ({ page }) => {
   await page.goto('./')
 
   const input = page.getByRole('textbox', { name: 'Message the agent' })
+  const blankDesktop = page.frameLocator('iframe[data-preview-frame="desktop"]')
+  await expect(blankDesktop.locator('[data-uidr="page_root"]')).toHaveAttribute(
+    'aria-hidden',
+    'true',
+  )
+  await expect(blankDesktop.locator('body')).not.toContainText('Morrow')
+
+  await input.fill('Create an architecture studio website')
+  await page.getByRole('button', { name: 'Send message' }).click()
+
+  await expect(
+    page.getByText('Created a complete desktop website from your description.'),
+  ).toBeVisible()
+  const desktop = page.frameLocator('iframe[data-preview-frame="desktop"]')
+  await expect(desktop.getByRole('link', { name: 'FORM / FIELD', exact: true })).toBeVisible()
+  await expect(desktop.getByText('Spaces shaped around how life actually unfolds.')).toBeVisible()
+
   await input.fill('Change the headline to "Coffee worth lingering over."')
   await page.getByRole('button', { name: 'Send message' }).click()
 
-  await expect(page.getByText('Changed the selected copy to “Coffee worth lingering over.”')).toBeVisible()
-  const desktop = page.frameLocator('iframe[data-preview-frame="desktop"]')
+  await expect(page.getByText('Changed the main headline to “Coffee worth lingering over.”')).toBeVisible()
   await expect(desktop.getByText('Coffee worth lingering over.')).toBeVisible()
+
+  const metrics = await desktop.locator('html').evaluate((element) => ({
+    clientWidth: element.clientWidth,
+    scrollWidth: element.scrollWidth,
+  }))
+  expect(metrics.scrollWidth).toBeLessThanOrEqual(metrics.clientWidth + 1)
+
+  await page.reload()
+  await expect(page.getByText('Created a complete desktop website from your description.')).toBeVisible()
+  await expect(page.getByText('Changed the main headline to “Coffee worth lingering over.”')).toBeVisible()
+  await expect(
+    page.frameLocator('iframe[data-preview-frame="desktop"]').getByText('Coffee worth lingering over.'),
+  ).toBeVisible()
 })
 
 test('keeps the desktop preview free of horizontal overflow', async ({ page }) => {
@@ -163,7 +192,7 @@ test('keeps the desktop preview free of horizontal overflow', async ({ page }) =
 })
 
 test('shows an in-terminal offline state without technical API language', async ({ page }) => {
-  await page.route('**/api/uidr', (route) => route.abort())
+  await page.route('**/api/sessions', (route) => route.abort())
   await page.goto('./')
 
   await expect(page.getByText("I can't reach the workspace right now. Please try again shortly.")).toBeVisible()
@@ -201,9 +230,8 @@ test('applies a source-local text transaction and updates the current revision',
   expect(result.uidr.nodes.node_hero_body.content?.text).toBe('Bright coffee for deliberate mornings.')
   expect(result.changes).toHaveLength(1)
 
-  await page.goto('./')
-  const desktop = page.frameLocator('iframe[data-preview-frame="desktop"]')
-  await expect(desktop.getByText('Bright coffee for deliberate mornings.')).toBeVisible()
+  await page.goto('./preview.html?frameId=desktop&breakpoint=desktop')
+  await expect(page.getByText('Bright coffee for deliberate mornings.')).toBeVisible()
 })
 
 test('captures the accepted phase-one desktop interface', async ({ page }) => {

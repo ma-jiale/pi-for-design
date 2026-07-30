@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { CanvasStage } from './canvas/CanvasStage'
-import { studioChatClient, type UidrDocument } from './chat/studioChatClient'
+import { studioChatClient, type ChatMessage, type ChatStreamEvent } from './chat/studioChatClient'
 import { BrandLogo } from './components/BrandLogo'
 import {
   FloatingAgentTerminal,
@@ -16,8 +16,8 @@ const INITIAL_MESSAGES: TerminalMessage[] = [
 ]
 
 export function App() {
-  const [uidr, setUidr] = useState<UidrDocument | null>(null)
   const [apiReady, setApiReady] = useState(false)
+  const [previewRevision, setPreviewRevision] = useState('boot')
   const [selectedIds, setSelectedIds] = useState<string[]>([])
   const [prompt, setPrompt] = useState('')
   const [messages, setMessages] = useState<TerminalMessage[]>(INITIAL_MESSAGES)
@@ -41,7 +41,9 @@ export function App() {
 
   const connectWorkspace = useCallback(async () => {
     try {
-      setUidr(await studioChatClient.connect())
+      const session = await studioChatClient.connect()
+      setMessages(session.messages.map(toTerminalMessage))
+      setPreviewRevision(session.project?.version ?? `blank-${session.id}`)
       setApiReady(true)
       setMessages((current) => current.filter((message) => message.id !== 'connection-error'))
     } catch {
@@ -111,7 +113,7 @@ export function App() {
       { id: workingId, role: 'agent', text: 'Working on the page…', pending: true },
     ])
 
-    if (!uidr || !apiReady) {
+    if (!apiReady) {
       replaceMessage(workingId, {
         role: 'error',
         text: 'The workspace is unavailable. Try again shortly.',
@@ -122,9 +124,19 @@ export function App() {
 
     setIsWorking(true)
     try {
-      const result = await studioChatClient.send({ prompt: text, selectedIds, uidr })
-      setUidr(result.uidr)
-      replaceMessage(workingId, { text: result.message, pending: false })
+      let streamedText = ''
+      await studioChatClient.send({ prompt: text, selectedIds }, (event) => {
+        handleStreamEvent(
+          event,
+          workingId,
+          (value) => {
+            streamedText += value
+            replaceMessage(workingId, { text: streamedText, pending: true })
+          },
+          replaceMessage,
+          setPreviewRevision,
+        )
+      })
     } catch (error) {
       replaceMessage(workingId, {
         role: 'error',
@@ -134,12 +146,12 @@ export function App() {
     } finally {
       setIsWorking(false)
     }
-  }, [apiReady, isWorking, prompt, replaceMessage, selectedIds, uidr])
+  }, [apiReady, isWorking, prompt, replaceMessage, selectedIds])
 
   return (
     <main className="app-shell">
       <BrandLogo />
-      <CanvasStage />
+      <CanvasStage previewRevision={previewRevision} />
       <FloatingAgentTerminal
         messages={messages}
         prompt={prompt}
@@ -150,4 +162,42 @@ export function App() {
       />
     </main>
   )
+}
+
+function toTerminalMessage(message: ChatMessage): TerminalMessage {
+  return {
+    id: message.id,
+    role: message.role === 'assistant' ? 'agent' : message.role,
+    text: message.text,
+  }
+}
+
+function handleStreamEvent(
+  event: ChatStreamEvent,
+  workingId: string,
+  appendText: (value: string) => void,
+  replaceMessage: (id: string, replacement: Partial<TerminalMessage>) => void,
+  setPreviewRevision: (version: string) => void,
+) {
+  switch (event.type) {
+    case 'status':
+      replaceMessage(workingId, { text: event.message, pending: true })
+      break
+    case 'text.delta':
+      appendText(event.delta)
+      break
+    case 'message.completed':
+      replaceMessage(workingId, {
+        text: event.message.text,
+        role: event.message.role === 'error' ? 'error' : 'agent',
+        pending: false,
+      })
+      break
+    case 'error':
+      replaceMessage(workingId, { text: event.message.text, role: 'error', pending: false })
+      break
+    case 'project.updated':
+      setPreviewRevision(event.project.version)
+      break
+  }
 }

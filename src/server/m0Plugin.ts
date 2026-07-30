@@ -9,6 +9,13 @@ import {
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import { basename, dirname, isAbsolute, resolve } from 'node:path'
 import type { Plugin, ResolvedConfig } from 'vite'
+import { AgentService } from '../agent/agentService'
+import { BLANK_SOURCE, BLANK_UIDR } from '../agent/blankProject'
+import {
+  createModelAdapterFromEnvironment,
+  type ModelAdapter,
+} from '../agent/modelAdapter'
+import { ProjectRepository } from '../agent/projectRepository'
 import {
   applyTransaction,
   getApprovedOperations,
@@ -30,10 +37,12 @@ import {
   type LocalPatchOperation,
 } from '../patcher'
 import { createExportProjectArchive } from './exportProject'
+import { AgentApiRouter } from './agentApi'
 
 const DEFAULT_UIDR_PATH = 'src/preview/uidr.json'
 const DEFAULT_SOURCE_PATH = 'src/preview/GeneratedPage.tsx'
 const DEFAULT_PREVIEW_CSS_PATH = 'src/preview/preview.css'
+const DEFAULT_SESSION_DATA_PATH = '.copperplate-data/sessions'
 const MAX_BODY_BYTES = 1_000_000
 
 export interface CopperplateM0PluginOptions {
@@ -49,6 +58,10 @@ export interface CopperplateM0PluginOptions {
   seedSourcePath?: string
   /** CSS included with the exported standalone preview project. */
   previewCssPath?: string
+  /** Local, gitignored storage for Agent sessions and version snapshots. */
+  sessionDataPath?: string
+  /** Injectable model adapter used by tests and alternate providers. */
+  modelAdapter?: ModelAdapter
   apiPrefix?: string
 }
 
@@ -265,6 +278,7 @@ export function copperplateM0Plugin(
   options: CopperplateM0PluginOptions = {},
 ): Plugin {
   let service: PatchApiService | undefined
+  let agentApi: AgentApiRouter | undefined
   const apiPrefix = normalizeApiPrefix(options.apiPrefix ?? '/api')
 
   return {
@@ -288,6 +302,24 @@ export function copperplateM0Plugin(
         ),
       })
       await service.initialize()
+
+      const repository = new ProjectRepository({
+        dataDirectory: resolveFromRoot(
+          config.root,
+          options.sessionDataPath ?? DEFAULT_SESSION_DATA_PATH,
+        ),
+        uidrPath: service.options.uidrPath,
+        sourcePath: service.options.sourcePath,
+        blankUidr: BLANK_UIDR,
+        blankSource: BLANK_SOURCE,
+      })
+      await repository.initialize()
+      const modelAdapter: ModelAdapter = options.modelAdapter ?? {
+        plan(input) {
+          return createModelAdapterFromEnvironment().plan(input)
+        },
+      }
+      agentApi = new AgentApiRouter(new AgentService(repository, modelAdapter))
     },
     configureServer(server) {
       server.middlewares.use(async (request, response, next) => {
@@ -312,6 +344,10 @@ export function copperplateM0Plugin(
         }
 
         try {
+          if (agentApi && (await agentApi.handle(request, response, pathname, apiPrefix))) {
+            return
+          }
+
           if (pathname === `${apiPrefix}/uidr`) {
             assertMethod(request, 'GET')
             sendJson(response, 200, await service.getUidr())

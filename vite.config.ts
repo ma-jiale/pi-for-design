@@ -16,6 +16,7 @@ export default defineConfig({
       seedUidrPath: resolve(process.cwd(), 'src/preview/uidr.seed.json'),
       seedSourcePath: resolve(process.cwd(), 'src/preview/GeneratedPage.seed.tsx'),
       previewCssPath: resolve(process.cwd(), 'src/preview/preview.css'),
+      sessionDataPath: process.env.COPPERPLATE_SESSION_DATA_PATH,
     }),
   ],
   server: {

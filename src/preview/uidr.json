@@ -1,279 +1,748 @@
 {
   "version": "0.1",
-  "revision": "v_initial",
-  "projectId": "project_morrow_coffee",
-  "name": "Morrow Coffee",
+  "revision": "v_84756dff-4c7c-485a-9204-f3a42348a32a",
+  "projectId": "copperplate-agent-project",
+  "name": "林墨的个人作品集",
   "pages": [
     {
-      "id": "page_home",
+      "id": "desktop-page",
+      "name": "林墨的个人作品集",
       "route": "/",
-      "root": "node_page"
+      "root": "page_root"
     }
   ],
-  "breakpoints": [
-    { "id": "mobile", "label": "Mobile", "width": 390 },
-    { "id": "desktop", "label": "Desktop", "width": 1180 }
-  ],
   "nodes": {
-    "node_page": {
-      "id": "node_page",
-      "role": "page",
-      "children": ["node_announcement", "node_nav", "node_hero", "node_ticker", "node_collection", "node_ritual", "node_origins", "node_journal", "node_newsletter", "node_footer"],
-      "layout": { "mode": "flex", "direction": "col", "gap": "0" },
-      "overrides": { "mobile": { "layout": { "direction": "col" } } },
-      "content": { "name": "Morrow Coffee landing page" },
-      "className": "site-page",
-      "style": { "background": "token:color-surface", "className": "site-page" },
-      "provenance": { "createdBy": "ai", "transactionId": "tx_initial" }
-    },
-    "node_announcement": {
-      "id": "node_announcement",
-      "role": "banner",
-      "children": [],
-      "content": { "body": "Free express shipping on subscriptions" },
-      "className": "announcement",
-      "style": { "background": "token:color-ink", "className": "announcement" },
-      "provenance": { "createdBy": "ai", "transactionId": "tx_initial" }
-    },
-    "node_nav": {
-      "id": "node_nav",
+    "page_header": {
+      "id": "page_header",
       "role": "navbar",
-      "children": ["node_brand", "node_nav_links", "node_nav_actions"],
-      "layout": { "mode": "grid", "direction": "row", "gap": "token:space-md" },
-      "overrides": { "mobile": { "layout": { "mode": "grid", "direction": "row", "gap": "token:space-xs" } } },
+      "children": [
+        "page_header_brand",
+        "page_header_nav",
+        "page_header_action"
+      ],
       "content": {},
-      "className": "site-header",
-      "style": { "background": "token:color-surface", "className": "site-header" },
-      "provenance": { "createdBy": "ai", "transactionId": "tx_initial" }
+      "source": {
+        "pageSpecPath": "header"
+      },
+      "provenance": {
+        "createdBy": "ai",
+        "transactionId": "tx_7cd81cb7-348f-4892-9de6-72f0c0e134e3"
+      }
     },
-    "node_brand": {
-      "id": "node_brand",
-      "role": "brand",
-      "children": [],
-      "content": { "text": "MORROW" },
-      "className": "brand",
-      "style": { "className": "brand" },
-      "provenance": { "createdBy": "ai", "transactionId": "tx_initial" }
-    },
-    "node_nav_links": {
-      "id": "node_nav_links",
-      "role": "navigation",
-      "children": ["node_nav_shop", "node_nav_ritual", "node_nav_origins", "node_nav_journal"],
-      "layout": { "mode": "flex", "direction": "row", "gap": "token:space-lg" },
-      "overrides": { "mobile": { "style": { "display": "none" } } },
-      "content": {},
-      "className": "desktop-nav",
-      "style": { "className": "desktop-nav" },
-      "provenance": { "createdBy": "ai", "transactionId": "tx_initial" }
-    },
-    "node_nav_shop": { "id": "node_nav_shop", "role": "link", "children": [], "content": { "text": "Shop coffee" }, "style": {}, "provenance": { "createdBy": "ai", "transactionId": "tx_initial" } },
-    "node_nav_ritual": { "id": "node_nav_ritual", "role": "link", "children": [], "content": { "text": "Our ritual" }, "style": {}, "provenance": { "createdBy": "ai", "transactionId": "tx_initial" } },
-    "node_nav_origins": { "id": "node_nav_origins", "role": "link", "children": [], "content": { "text": "Origins" }, "style": {}, "provenance": { "createdBy": "ai", "transactionId": "tx_initial" } },
-    "node_nav_journal": { "id": "node_nav_journal", "role": "link", "children": [], "content": { "text": "Journal" }, "style": {}, "provenance": { "createdBy": "ai", "transactionId": "tx_initial" } },
-    "node_nav_actions": {
-      "id": "node_nav_actions",
-      "role": "group",
-      "children": ["node_roast_status", "node_bag_button", "node_menu_button"],
-      "layout": { "mode": "flex", "direction": "row", "gap": "token:space-md" },
-      "content": {},
-      "className": "header-actions",
-      "style": { "className": "header-actions" },
-      "provenance": { "createdBy": "ai", "transactionId": "tx_initial" }
-    },
-    "node_roast_status": { "id": "node_roast_status", "role": "status", "children": [], "content": { "text": "Roasting today" }, "style": { "className": "roast-status" }, "provenance": { "createdBy": "ai", "transactionId": "tx_initial" } },
-    "node_bag_button": { "id": "node_bag_button", "role": "button", "children": [], "content": { "text": "Bag", "count": 2 }, "style": { "className": "bag-button" }, "provenance": { "createdBy": "ai", "transactionId": "tx_initial" } },
-    "node_menu_button": { "id": "node_menu_button", "role": "button", "children": [], "overrides": { "mobile": { "style": { "display": "grid" } } }, "content": { "label": "Open menu" }, "style": { "className": "menu-button", "display": "none" }, "provenance": { "createdBy": "ai", "transactionId": "tx_initial" } },
-    "node_hero": {
-      "id": "node_hero",
-      "role": "hero",
-      "children": ["node_hero_copy", "node_hero_visual"],
-      "layout": { "mode": "grid", "direction": "row", "gap": "0" },
-      "overrides": { "mobile": { "layout": { "mode": "flex", "direction": "col", "gap": "0" }, "reorder": ["node_hero_visual", "node_hero_copy"] } },
-      "content": {},
-      "className": "hero-shell",
-      "style": { "background": "token:color-surface", "className": "hero-shell" },
-      "source": { "file": "src/preview/GeneratedPage.tsx", "attribute": "data-uidr", "value": "node_hero" },
-      "provenance": { "createdBy": "ai", "transactionId": "tx_initial" }
-    },
-    "node_hero_copy": {
-      "id": "node_hero_copy",
-      "role": "group",
-      "children": ["node_hero_eyebrow", "node_hero_title", "node_hero_body", "node_hero_actions", "node_hero_proof"],
-      "layout": { "mode": "flex", "direction": "col", "gap": "token:space-md" },
-      "overrides": { "mobile": { "layout": { "direction": "col", "gap": "token:space-sm" }, "order": 2 } },
-      "content": {},
-      "className": "hero-copy",
-      "style": { "className": "hero-copy" },
-      "provenance": { "createdBy": "ai", "transactionId": "tx_initial" }
-    },
-    "node_hero_eyebrow": { "id": "node_hero_eyebrow", "role": "text", "children": [], "content": { "text": "Small-batch coffee · Naarm / Melbourne" }, "style": { "className": "eyebrow hero-eyebrow" }, "provenance": { "createdBy": "ai", "transactionId": "tx_initial" } },
-    "node_hero_title": {
-      "id": "node_hero_title",
-      "role": "heading",
-      "children": [],
-      "content": { "text": "Coffee for slower mornings." },
-      "className": "hero-title",
-      "style": { "className": "hero-title", "fontFamily": "token:font-display", "fontSize": "token:text-display" },
-      "source": { "file": "src/preview/GeneratedPage.tsx", "attribute": "data-uidr", "value": "node_hero_title", "editable": "jsxText" },
-      "provenance": { "createdBy": "ai", "transactionId": "tx_initial" }
-    },
-    "node_hero_body": {
-      "id": "node_hero_body",
+    "page_header_brand": {
+      "id": "page_header_brand",
       "role": "text",
       "children": [],
-      "content": { "text": "Thoughtfully sourced, lightly roasted, and delivered while it is still singing. Coffee with a bright point of view and nothing to hide." },
-      "className": "hero-body",
-      "style": { "className": "hero-body" },
-      "source": { "file": "src/preview/GeneratedPage.tsx", "attribute": "data-uidr", "value": "node_hero_body" },
-      "provenance": { "createdBy": "ai", "transactionId": "tx_initial" }
+      "content": {
+        "text": "LIN MO / 林墨"
+      },
+      "source": {
+        "pageSpecPath": "header.brand"
+      },
+      "provenance": {
+        "createdBy": "ai",
+        "transactionId": "tx_7cd81cb7-348f-4892-9de6-72f0c0e134e3"
+      }
     },
-    "node_hero_actions": {
-      "id": "node_hero_actions",
-      "role": "group",
-      "children": ["node_primary_cta", "node_secondary_cta"],
-      "layout": { "mode": "flex", "direction": "row", "gap": "token:space-md" },
-      "overrides": { "mobile": { "layout": { "mode": "grid", "direction": "col", "gap": "token:space-xs" } } },
+    "page_header_nav": {
+      "id": "page_header_nav",
+      "role": "container",
+      "children": [
+        "page_header_nav_0",
+        "page_header_nav_1",
+        "page_header_nav_2"
+      ],
       "content": {},
-      "className": "hero-actions",
-      "style": { "className": "hero-actions" },
-      "provenance": { "createdBy": "ai", "transactionId": "tx_initial" }
+      "source": {
+        "pageSpecPath": "header.nav"
+      },
+      "provenance": {
+        "createdBy": "ai",
+        "transactionId": "tx_7cd81cb7-348f-4892-9de6-72f0c0e134e3"
+      }
     },
-    "node_primary_cta": { "id": "node_primary_cta", "role": "button", "children": [], "content": { "text": "Find your coffee" }, "style": { "className": "button button--dark", "background": "token:color-ink" }, "provenance": { "createdBy": "ai", "transactionId": "tx_initial" } },
-    "node_secondary_cta": { "id": "node_secondary_cta", "role": "button", "children": [], "content": { "text": "Meet the roastery" }, "style": { "className": "button button--quiet" }, "provenance": { "createdBy": "ai", "transactionId": "tx_initial" } },
-    "node_hero_proof": { "id": "node_hero_proof", "role": "social-proof", "children": [], "content": { "rating": "4.9", "body": "from 2,100 morning people" }, "style": { "className": "hero-proof" }, "provenance": { "createdBy": "ai", "transactionId": "tx_initial" } },
-    "node_hero_visual": {
-      "id": "node_hero_visual",
+    "page_header_nav_0": {
+      "id": "page_header_nav_0",
+      "role": "link",
+      "children": [],
+      "content": {
+        "text": "项目"
+      },
+      "source": {
+        "pageSpecPath": "header.nav.0"
+      },
+      "provenance": {
+        "createdBy": "ai",
+        "transactionId": "tx_7cd81cb7-348f-4892-9de6-72f0c0e134e3"
+      }
+    },
+    "page_header_nav_1": {
+      "id": "page_header_nav_1",
+      "role": "link",
+      "children": [],
+      "content": {
+        "text": "关于"
+      },
+      "source": {
+        "pageSpecPath": "header.nav.1"
+      },
+      "provenance": {
+        "createdBy": "ai",
+        "transactionId": "tx_7cd81cb7-348f-4892-9de6-72f0c0e134e3"
+      }
+    },
+    "page_header_nav_2": {
+      "id": "page_header_nav_2",
+      "role": "link",
+      "children": [],
+      "content": {
+        "text": "经历"
+      },
+      "source": {
+        "pageSpecPath": "header.nav.2"
+      },
+      "provenance": {
+        "createdBy": "ai",
+        "transactionId": "tx_7cd81cb7-348f-4892-9de6-72f0c0e134e3"
+      }
+    },
+    "page_header_action": {
+      "id": "page_header_action",
+      "role": "button",
+      "children": [],
+      "content": {
+        "text": "联系我"
+      },
+      "source": {
+        "pageSpecPath": "header.action"
+      },
+      "provenance": {
+        "createdBy": "ai",
+        "transactionId": "tx_7cd81cb7-348f-4892-9de6-72f0c0e134e3"
+      }
+    },
+    "page_hero": {
+      "id": "page_hero",
+      "role": "hero",
+      "children": [
+        "page_hero_copy",
+        "page_hero_visual"
+      ],
+      "content": {},
+      "source": {
+        "pageSpecPath": "hero"
+      },
+      "provenance": {
+        "createdBy": "ai",
+        "transactionId": "tx_7cd81cb7-348f-4892-9de6-72f0c0e134e3"
+      }
+    },
+    "page_hero_copy": {
+      "id": "page_hero_copy",
+      "role": "container",
+      "children": [
+        "page_hero_eyebrow",
+        "page_hero_heading",
+        "page_hero_body",
+        "page_hero_actions"
+      ],
+      "content": {},
+      "source": {
+        "pageSpecPath": "hero"
+      },
+      "provenance": {
+        "createdBy": "ai",
+        "transactionId": "tx_7cd81cb7-348f-4892-9de6-72f0c0e134e3"
+      }
+    },
+    "page_hero_eyebrow": {
+      "id": "page_hero_eyebrow",
+      "role": "text",
+      "children": [],
+      "content": {
+        "text": "开发者 · 开源贡献者 · 产品构建者"
+      },
+      "source": {
+        "pageSpecPath": "hero.eyebrow"
+      },
+      "provenance": {
+        "createdBy": "ai",
+        "transactionId": "tx_7cd81cb7-348f-4892-9de6-72f0c0e134e3"
+      }
+    },
+    "page_hero_heading": {
+      "id": "page_hero_heading",
+      "role": "heading",
+      "children": [],
+      "content": {
+        "heading": "你好，我是林墨。我用代码把想法变成可靠的产品。"
+      },
+      "source": {
+        "pageSpecPath": "hero.heading"
+      },
+      "provenance": {
+        "createdBy": "ai",
+        "transactionId": "tx_7cd81cb7-348f-4892-9de6-72f0c0e134e3"
+      }
+    },
+    "page_hero_body": {
+      "id": "page_hero_body",
+      "role": "text",
+      "children": [],
+      "content": {
+        "text": "专注于 Web 开发、开发者工具与开源项目，重视清晰的设计、稳定的工程实践，以及真正解决问题的数字体验。"
+      },
+      "source": {
+        "pageSpecPath": "hero.body"
+      },
+      "provenance": {
+        "createdBy": "ai",
+        "transactionId": "tx_7cd81cb7-348f-4892-9de6-72f0c0e134e3"
+      }
+    },
+    "page_hero_actions": {
+      "id": "page_hero_actions",
+      "role": "container",
+      "children": [
+        "page_hero_primary_action",
+        "page_hero_secondary_action"
+      ],
+      "content": {},
+      "source": {
+        "pageSpecPath": "hero"
+      },
+      "provenance": {
+        "createdBy": "ai",
+        "transactionId": "tx_7cd81cb7-348f-4892-9de6-72f0c0e134e3"
+      }
+    },
+    "page_hero_primary_action": {
+      "id": "page_hero_primary_action",
+      "role": "button",
+      "children": [],
+      "content": {
+        "text": "查看项目"
+      },
+      "source": {
+        "pageSpecPath": "hero.primaryAction"
+      },
+      "provenance": {
+        "createdBy": "ai",
+        "transactionId": "tx_7cd81cb7-348f-4892-9de6-72f0c0e134e3"
+      }
+    },
+    "page_hero_secondary_action": {
+      "id": "page_hero_secondary_action",
+      "role": "link",
+      "children": [],
+      "content": {
+        "text": "访问 GitHub"
+      },
+      "source": {
+        "pageSpecPath": "hero.secondaryAction"
+      },
+      "provenance": {
+        "createdBy": "ai",
+        "transactionId": "tx_7cd81cb7-348f-4892-9de6-72f0c0e134e3"
+      }
+    },
+    "page_hero_visual": {
+      "id": "page_hero_visual",
       "role": "image",
-      "children": ["node_hero_visual_index", "node_hero_pack", "node_hero_cup", "node_hero_note", "node_hero_stamp"],
-      "overrides": { "mobile": { "order": 1, "style": { "height": "token:size-hero-mobile" } } },
-      "content": { "alt": "A bag of Morrow Daybreak coffee beside a freshly poured cup" },
-      "className": "hero-visual hero-visual--apricot",
-      "props": { "accent": "apricot" },
-      "style": { "className": "hero-visual hero-visual--apricot", "background": "token:color-apricot" },
-      "component": { "name": "HeroVisual", "props": { "data-uidr": "node_hero_visual", "accent": "apricot" } },
-      "source": { "file": "src/preview/GeneratedPage.tsx", "component": "HeroVisual", "attribute": "data-uidr", "value": "node_hero_visual" },
-      "provenance": { "createdBy": "ai", "transactionId": "tx_initial" }
+      "children": [],
+      "content": {
+        "alt": "桌面上的笔记本电脑正在显示软件开发代码",
+        "src": "https://images.unsplash.com/photo-1498050108023-c5249f4df085?auto=format&fit=crop&w=1400&q=85"
+      },
+      "source": {
+        "pageSpecPath": "hero.image"
+      },
+      "provenance": {
+        "createdBy": "ai",
+        "transactionId": "tx_7cd81cb7-348f-4892-9de6-72f0c0e134e3"
+      }
     },
-    "node_hero_visual_index": { "id": "node_hero_visual_index", "role": "label", "children": [], "content": { "text": "01 · Seasonal roast" }, "style": { "className": "hero-visual__index" }, "provenance": { "createdBy": "ai", "transactionId": "tx_initial" } },
-    "node_hero_pack": { "id": "node_hero_pack", "role": "product-image", "children": [], "content": { "heading": "DAYBREAK", "body": "Ethiopia · Natural · 250 g" }, "style": { "className": "coffee-pack" }, "provenance": { "createdBy": "ai", "transactionId": "tx_initial" } },
-    "node_hero_cup": { "id": "node_hero_cup", "role": "decorative-image", "children": [], "content": {}, "style": { "className": "hero-cup" }, "provenance": { "createdBy": "ai", "transactionId": "tx_initial" } },
-    "node_hero_note": { "id": "node_hero_note", "role": "caption", "children": [], "content": { "heading": "Roasted 18 Jul", "body": "Rest for 7 days, then brew bright." }, "style": { "className": "hero-note" }, "provenance": { "createdBy": "ai", "transactionId": "tx_initial" } },
-    "node_hero_stamp": { "id": "node_hero_stamp", "role": "badge", "children": [], "content": { "text": "Packed by hand" }, "style": { "className": "hero-stamp" }, "provenance": { "createdBy": "ai", "transactionId": "tx_initial" } },
-    "node_ticker": { "id": "node_ticker", "role": "marquee", "children": [], "content": { "items": ["Roasted every Tuesday", "Traceable lots only", "Compostable mailers", "Free brew guidance"] }, "style": { "className": "ticker" }, "provenance": { "createdBy": "ai", "transactionId": "tx_initial" } },
-    "node_collection": {
-      "id": "node_collection",
+    "section_work": {
+      "id": "section_work",
       "role": "section",
-      "children": ["node_collection_heading", "node_product_grid"],
-      "layout": { "mode": "flex", "direction": "col", "gap": "token:space-xl" },
+      "children": [
+        "section_work_heading_group",
+        "section_work_items"
+      ],
       "content": {},
-      "style": { "className": "collection section-shell" },
-      "provenance": { "createdBy": "ai", "transactionId": "tx_initial" }
+      "source": {
+        "pageSpecPath": "sections.work"
+      },
+      "provenance": {
+        "createdBy": "ai",
+        "transactionId": "tx_7cd81cb7-348f-4892-9de6-72f0c0e134e3"
+      }
     },
-    "node_collection_heading": { "id": "node_collection_heading", "role": "group", "children": ["node_collection_title", "node_collection_body"], "layout": { "mode": "grid", "direction": "row", "gap": "token:space-xl" }, "overrides": { "mobile": { "layout": { "mode": "flex", "direction": "col", "gap": "token:space-sm" } } }, "content": {}, "style": { "className": "section-heading" }, "provenance": { "createdBy": "ai", "transactionId": "tx_initial" } },
-    "node_collection_title": { "id": "node_collection_title", "role": "heading", "children": [], "content": { "heading": "Choose your morning mood." }, "style": {}, "provenance": { "createdBy": "ai", "transactionId": "tx_initial" } },
-    "node_collection_body": { "id": "node_collection_body", "role": "text", "children": [], "content": { "body": "Three expressive coffees, each roasted to make sweetness the loudest thing in your cup." }, "style": {}, "provenance": { "createdBy": "ai", "transactionId": "tx_initial" } },
-    "node_product_grid": { "id": "node_product_grid", "role": "grid", "children": ["node_product_daybreak", "node_product_fieldnote", "node_product_afterglow"], "layout": { "mode": "grid", "direction": "row", "gap": "token:space-md" }, "overrides": { "mobile": { "layout": { "mode": "flex", "direction": "col", "gap": "token:space-xl" } } }, "content": {}, "style": { "className": "product-grid" }, "provenance": { "createdBy": "ai", "transactionId": "tx_initial" } },
-    "node_product_daybreak": {
-      "id": "node_product_daybreak", "role": "card", "children": ["node_product_daybreak_art", "node_product_daybreak_content"],
-      "content": { "heading": "Daybreak", "body": "Nectarine · Jasmine · Honey" },
-      "style": { "className": "product-card product-card--sunrise" },
-      "component": { "name": "ProductCard", "props": { "number": "01", "name": "Daybreak", "origin": "Guji, Ethiopia", "notes": "Nectarine · Jasmine · Honey", "price": "$24", "tone": "sunrise", "badge": "Bestseller" } },
-      "provenance": { "createdBy": "ai", "transactionId": "tx_initial" }
+    "section_work_heading_group": {
+      "id": "section_work_heading_group",
+      "role": "container",
+      "children": [
+        "section_work_heading",
+        "section_work_body"
+      ],
+      "content": {},
+      "source": {
+        "pageSpecPath": "sections.work"
+      },
+      "provenance": {
+        "createdBy": "ai",
+        "transactionId": "tx_7cd81cb7-348f-4892-9de6-72f0c0e134e3"
+      }
     },
-    "node_product_daybreak_art": { "id": "node_product_daybreak_art", "role": "product-image", "children": [], "content": {}, "style": { "className": "product-card__art" }, "provenance": { "createdBy": "ai", "transactionId": "tx_initial" } },
-    "node_product_daybreak_content": { "id": "node_product_daybreak_content", "role": "group", "children": ["node_product_daybreak_title", "node_product_daybreak_notes", "node_product_daybreak_link"], "content": {}, "style": { "className": "product-card__content" }, "provenance": { "createdBy": "ai", "transactionId": "tx_initial" } },
-    "node_product_daybreak_title": { "id": "node_product_daybreak_title", "role": "heading", "children": [], "content": { "heading": "Daybreak" }, "style": {}, "provenance": { "createdBy": "ai", "transactionId": "tx_initial" } },
-    "node_product_daybreak_notes": { "id": "node_product_daybreak_notes", "role": "text", "children": [], "content": { "text": "Nectarine · Jasmine · Honey" }, "style": {}, "provenance": { "createdBy": "ai", "transactionId": "tx_initial" } },
-    "node_product_daybreak_link": { "id": "node_product_daybreak_link", "role": "button", "children": [], "content": { "text": "Add to bag" }, "style": { "className": "text-link" }, "provenance": { "createdBy": "ai", "transactionId": "tx_initial" } },
-    "node_product_fieldnote": {
-      "id": "node_product_fieldnote", "role": "card", "children": ["node_product_fieldnote_art", "node_product_fieldnote_content"],
-      "content": { "heading": "Field Note", "body": "Red apple · Caramel · Cacao" },
-      "style": { "className": "product-card product-card--forest" },
-      "component": { "name": "ProductCard", "props": { "number": "02", "name": "Field Note", "origin": "Huila, Colombia", "notes": "Red apple · Caramel · Cacao", "price": "$22", "tone": "forest" } },
-      "provenance": { "createdBy": "ai", "transactionId": "tx_initial" }
+    "section_work_heading": {
+      "id": "section_work_heading",
+      "role": "heading",
+      "children": [],
+      "content": {
+        "heading": "近期项目"
+      },
+      "source": {
+        "pageSpecPath": "sections.work.heading"
+      },
+      "provenance": {
+        "createdBy": "ai",
+        "transactionId": "tx_7cd81cb7-348f-4892-9de6-72f0c0e134e3"
+      }
     },
-    "node_product_fieldnote_art": { "id": "node_product_fieldnote_art", "role": "product-image", "children": [], "content": {}, "style": { "className": "product-card__art" }, "provenance": { "createdBy": "ai", "transactionId": "tx_initial" } },
-    "node_product_fieldnote_content": { "id": "node_product_fieldnote_content", "role": "group", "children": ["node_product_fieldnote_title", "node_product_fieldnote_notes", "node_product_fieldnote_link"], "content": {}, "style": { "className": "product-card__content" }, "provenance": { "createdBy": "ai", "transactionId": "tx_initial" } },
-    "node_product_fieldnote_title": { "id": "node_product_fieldnote_title", "role": "heading", "children": [], "content": { "heading": "Field Note" }, "style": {}, "provenance": { "createdBy": "ai", "transactionId": "tx_initial" } },
-    "node_product_fieldnote_notes": { "id": "node_product_fieldnote_notes", "role": "text", "children": [], "content": { "text": "Red apple · Caramel · Cacao" }, "style": {}, "provenance": { "createdBy": "ai", "transactionId": "tx_initial" } },
-    "node_product_fieldnote_link": { "id": "node_product_fieldnote_link", "role": "button", "children": [], "content": { "text": "Add to bag" }, "style": { "className": "text-link" }, "provenance": { "createdBy": "ai", "transactionId": "tx_initial" } },
-    "node_product_afterglow": {
-      "id": "node_product_afterglow", "role": "card", "children": ["node_product_afterglow_art", "node_product_afterglow_content"],
-      "content": { "heading": "Afterglow", "body": "Praline · Plum · Soft spice" },
-      "style": { "className": "product-card product-card--cocoa" },
-      "component": { "name": "ProductCard", "props": { "number": "03", "name": "Afterglow", "origin": "Mantiqueira, Brazil", "notes": "Praline · Plum · Soft spice", "price": "$21", "tone": "cocoa" } },
-      "provenance": { "createdBy": "ai", "transactionId": "tx_initial" }
+    "section_work_body": {
+      "id": "section_work_body",
+      "role": "text",
+      "children": [],
+      "content": {
+        "text": "从产品原型到可维护的生产系统，这些项目体现了我解决真实问题的方式。"
+      },
+      "source": {
+        "pageSpecPath": "sections.work.body"
+      },
+      "provenance": {
+        "createdBy": "ai",
+        "transactionId": "tx_7cd81cb7-348f-4892-9de6-72f0c0e134e3"
+      }
     },
-    "node_product_afterglow_art": { "id": "node_product_afterglow_art", "role": "product-image", "children": [], "content": {}, "style": { "className": "product-card__art" }, "provenance": { "createdBy": "ai", "transactionId": "tx_initial" } },
-    "node_product_afterglow_content": { "id": "node_product_afterglow_content", "role": "group", "children": ["node_product_afterglow_title", "node_product_afterglow_notes", "node_product_afterglow_link"], "content": {}, "style": { "className": "product-card__content" }, "provenance": { "createdBy": "ai", "transactionId": "tx_initial" } },
-    "node_product_afterglow_title": { "id": "node_product_afterglow_title", "role": "heading", "children": [], "content": { "heading": "Afterglow" }, "style": {}, "provenance": { "createdBy": "ai", "transactionId": "tx_initial" } },
-    "node_product_afterglow_notes": { "id": "node_product_afterglow_notes", "role": "text", "children": [], "content": { "text": "Praline · Plum · Soft spice" }, "style": {}, "provenance": { "createdBy": "ai", "transactionId": "tx_initial" } },
-    "node_product_afterglow_link": { "id": "node_product_afterglow_link", "role": "button", "children": [], "content": { "text": "Add to bag" }, "style": { "className": "text-link" }, "provenance": { "createdBy": "ai", "transactionId": "tx_initial" } },
-    "node_ritual": {
-      "id": "node_ritual", "role": "section", "children": ["node_ritual_visual", "node_ritual_copy"],
-      "layout": { "mode": "grid", "direction": "row", "gap": "0" },
-      "overrides": { "mobile": { "layout": { "mode": "flex", "direction": "col", "gap": "0" }, "reorder": ["node_ritual_copy", "node_ritual_visual"] } },
-      "content": {}, "style": { "className": "ritual", "background": "token:color-ink" }, "provenance": { "createdBy": "ai", "transactionId": "tx_initial" }
+    "section_work_items": {
+      "id": "section_work_items",
+      "role": "grid",
+      "children": [
+        "section_work_item_0",
+        "section_work_item_1",
+        "section_work_item_2"
+      ],
+      "content": {},
+      "source": {
+        "pageSpecPath": "sections.work.items"
+      },
+      "provenance": {
+        "createdBy": "ai",
+        "transactionId": "tx_7cd81cb7-348f-4892-9de6-72f0c0e134e3"
+      }
     },
-    "node_ritual_visual": { "id": "node_ritual_visual", "role": "image", "children": [], "content": { "alt": "A hand pouring coffee through a ceramic dripper" }, "style": { "className": "ritual-visual" }, "provenance": { "createdBy": "ai", "transactionId": "tx_initial" } },
-    "node_ritual_copy": { "id": "node_ritual_copy", "role": "group", "children": ["node_ritual_title", "node_ritual_body", "node_ritual_steps", "node_brew_guide_cta"], "layout": { "mode": "flex", "direction": "col", "gap": "token:space-md" }, "content": {}, "style": { "className": "ritual-copy" }, "provenance": { "createdBy": "ai", "transactionId": "tx_initial" } },
-    "node_ritual_title": { "id": "node_ritual_title", "role": "heading", "children": [], "content": { "heading": "Good coffee asks for attention, not expertise." }, "style": {}, "provenance": { "createdBy": "ai", "transactionId": "tx_initial" } },
-    "node_ritual_body": { "id": "node_ritual_body", "role": "text", "children": [], "content": { "body": "We roast for ease: forgiving recipes, generous sweetness, and a cup that tastes beautiful even before you are fully awake." }, "style": { "className": "ritual-intro" }, "provenance": { "createdBy": "ai", "transactionId": "tx_initial" } },
-    "node_ritual_steps": { "id": "node_ritual_steps", "role": "list", "children": ["node_ritual_step_one", "node_ritual_step_two", "node_ritual_step_three"], "layout": { "mode": "flex", "direction": "col", "gap": "0" }, "content": {}, "style": { "className": "ritual-steps" }, "provenance": { "createdBy": "ai", "transactionId": "tx_initial" } },
-    "node_ritual_step_one": { "id": "node_ritual_step_one", "role": "list-item", "children": [], "content": { "heading": "Grind fresh", "body": "Medium-fine, like soft beach sand." }, "style": {}, "provenance": { "createdBy": "ai", "transactionId": "tx_initial" } },
-    "node_ritual_step_two": { "id": "node_ritual_step_two", "role": "list-item", "children": [], "content": { "heading": "Pour slowly", "body": "60g at a time, letting the bed settle." }, "style": {}, "provenance": { "createdBy": "ai", "transactionId": "tx_initial" } },
-    "node_ritual_step_three": { "id": "node_ritual_step_three", "role": "list-item", "children": [], "content": { "heading": "Stay awhile", "body": "Drink warm, preferably without a screen." }, "style": {}, "provenance": { "createdBy": "ai", "transactionId": "tx_initial" } },
-    "node_brew_guide_cta": { "id": "node_brew_guide_cta", "role": "button", "children": [], "content": { "text": "Read the brew guide" }, "style": { "className": "button button--cream" }, "provenance": { "createdBy": "ai", "transactionId": "tx_initial" } },
-    "node_origins": { "id": "node_origins", "role": "section", "children": ["node_origins_intro", "node_origin_layout"], "layout": { "mode": "flex", "direction": "col", "gap": "token:space-xl" }, "content": {}, "style": { "className": "origins section-shell" }, "provenance": { "createdBy": "ai", "transactionId": "tx_initial" } },
-    "node_origins_intro": { "id": "node_origins_intro", "role": "group", "children": ["node_origins_title", "node_origins_body", "node_origins_link"], "layout": { "mode": "grid", "direction": "row", "gap": "token:space-xl" }, "overrides": { "mobile": { "layout": { "mode": "flex", "direction": "col", "gap": "token:space-sm" } } }, "content": {}, "style": { "className": "origins-intro" }, "provenance": { "createdBy": "ai", "transactionId": "tx_initial" } },
-    "node_origins_title": { "id": "node_origins_title", "role": "heading", "children": [], "content": { "heading": "Know exactly where your morning began." }, "style": {}, "provenance": { "createdBy": "ai", "transactionId": "tx_initial" } },
-    "node_origins_body": { "id": "node_origins_body", "role": "text", "children": [], "content": { "body": "Every Morrow lot names its producer, farm, harvest, and price paid. Traceability is not a sticker for us; it is the start of better coffee." }, "style": {}, "provenance": { "createdBy": "ai", "transactionId": "tx_initial" } },
-    "node_origins_link": { "id": "node_origins_link", "role": "link", "children": [], "content": { "text": "Our sourcing standard" }, "style": { "className": "text-link" }, "provenance": { "createdBy": "ai", "transactionId": "tx_initial" } },
-    "node_origin_layout": { "id": "node_origin_layout", "role": "group", "children": ["node_origin_map", "node_origin_list"], "layout": { "mode": "grid", "direction": "row", "gap": "token:space-xl" }, "overrides": { "mobile": { "layout": { "mode": "flex", "direction": "col", "gap": "token:space-lg" } } }, "content": {}, "style": { "className": "origin-layout" }, "provenance": { "createdBy": "ai", "transactionId": "tx_initial" } },
-    "node_origin_map": { "id": "node_origin_map", "role": "map", "children": [], "content": { "locations": ["Guji", "Huila", "Minas Gerais"] }, "style": { "className": "origin-map", "background": "token:color-sage" }, "provenance": { "createdBy": "ai", "transactionId": "tx_initial" } },
-    "node_origin_list": { "id": "node_origin_list", "role": "list", "children": ["node_origin_guji", "node_origin_huila", "node_origin_mantiqueira"], "layout": { "mode": "flex", "direction": "col", "gap": "0" }, "content": {}, "style": { "className": "origin-list" }, "provenance": { "createdBy": "ai", "transactionId": "tx_initial" } },
-    "node_origin_guji": { "id": "node_origin_guji", "role": "card", "children": ["node_origin_guji_title"], "content": { "heading": "Guji", "country": "Ethiopia", "altitude": "2,100 masl", "process": "Natural" }, "style": { "className": "origin-card" }, "component": { "name": "OriginCard", "props": { "region": "Guji", "country": "Ethiopia", "altitude": "2,100 masl", "process": "Natural", "index": "01" } }, "provenance": { "createdBy": "ai", "transactionId": "tx_initial" } },
-    "node_origin_guji_title": { "id": "node_origin_guji_title", "role": "heading", "children": [], "content": { "heading": "Guji" }, "style": {}, "provenance": { "createdBy": "ai", "transactionId": "tx_initial" } },
-    "node_origin_huila": { "id": "node_origin_huila", "role": "card", "children": ["node_origin_huila_title"], "content": { "heading": "Huila", "country": "Colombia", "altitude": "1,850 masl", "process": "Washed" }, "style": { "className": "origin-card" }, "component": { "name": "OriginCard", "props": { "region": "Huila", "country": "Colombia", "altitude": "1,850 masl", "process": "Washed", "index": "02" } }, "provenance": { "createdBy": "ai", "transactionId": "tx_initial" } },
-    "node_origin_huila_title": { "id": "node_origin_huila_title", "role": "heading", "children": [], "content": { "heading": "Huila" }, "style": {}, "provenance": { "createdBy": "ai", "transactionId": "tx_initial" } },
-    "node_origin_mantiqueira": { "id": "node_origin_mantiqueira", "role": "card", "children": ["node_origin_mantiqueira_title"], "content": { "heading": "Mantiqueira", "country": "Brazil", "altitude": "1,300 masl", "process": "Pulped natural" }, "style": { "className": "origin-card" }, "component": { "name": "OriginCard", "props": { "region": "Mantiqueira", "country": "Brazil", "altitude": "1,300 masl", "process": "Pulped natural", "index": "03" } }, "provenance": { "createdBy": "ai", "transactionId": "tx_initial" } },
-    "node_origin_mantiqueira_title": { "id": "node_origin_mantiqueira_title", "role": "heading", "children": [], "content": { "heading": "Mantiqueira" }, "style": {}, "provenance": { "createdBy": "ai", "transactionId": "tx_initial" } },
-    "node_journal": { "id": "node_journal", "role": "section", "children": ["node_journal_heading", "node_journal_grid"], "layout": { "mode": "flex", "direction": "col", "gap": "token:space-xl" }, "content": {}, "style": { "className": "journal section-shell" }, "provenance": { "createdBy": "ai", "transactionId": "tx_initial" } },
-    "node_journal_heading": { "id": "node_journal_heading", "role": "group", "children": ["node_journal_title", "node_journal_all"], "layout": { "mode": "grid", "direction": "row", "gap": "token:space-md" }, "content": {}, "style": { "className": "section-heading section-heading--journal" }, "provenance": { "createdBy": "ai", "transactionId": "tx_initial" } },
-    "node_journal_title": { "id": "node_journal_title", "role": "heading", "children": [], "content": { "heading": "Notes worth lingering over." }, "style": {}, "provenance": { "createdBy": "ai", "transactionId": "tx_initial" } },
-    "node_journal_all": { "id": "node_journal_all", "role": "link", "children": [], "content": { "text": "View all stories" }, "style": { "className": "text-link" }, "provenance": { "createdBy": "ai", "transactionId": "tx_initial" } },
-    "node_journal_grid": { "id": "node_journal_grid", "role": "grid", "children": ["node_journal_feature", "node_journal_secondary"], "layout": { "mode": "grid", "direction": "row", "gap": "token:space-lg" }, "overrides": { "mobile": { "layout": { "mode": "flex", "direction": "col", "gap": "token:space-xl" } } }, "content": {}, "style": { "className": "journal-grid" }, "provenance": { "createdBy": "ai", "transactionId": "tx_initial" } },
-    "node_journal_feature": { "id": "node_journal_feature", "role": "article-card", "children": ["node_journal_feature_title"], "content": { "heading": "What ‘in season’ means for a cup of coffee", "body": "Following one harvest from ripe cherry to the first crack in our roaster." }, "style": { "className": "journal-card journal-card--feature" }, "provenance": { "createdBy": "ai", "transactionId": "tx_initial" } },
-    "node_journal_feature_title": { "id": "node_journal_feature_title", "role": "heading", "children": [], "content": { "heading": "What ‘in season’ means for a cup of coffee" }, "style": {}, "provenance": { "createdBy": "ai", "transactionId": "tx_initial" } },
-    "node_journal_secondary": { "id": "node_journal_secondary", "role": "article-card", "children": ["node_journal_secondary_title"], "content": { "heading": "The unhurried guide to better weekday coffee" }, "style": { "className": "journal-card" }, "provenance": { "createdBy": "ai", "transactionId": "tx_initial" } },
-    "node_journal_secondary_title": { "id": "node_journal_secondary_title", "role": "heading", "children": [], "content": { "heading": "The unhurried guide to better weekday coffee" }, "style": {}, "provenance": { "createdBy": "ai", "transactionId": "tx_initial" } },
-    "node_newsletter": { "id": "node_newsletter", "role": "section", "children": ["node_newsletter_copy", "node_newsletter_form"], "layout": { "mode": "grid", "direction": "row", "gap": "token:space-xl" }, "overrides": { "mobile": { "layout": { "mode": "flex", "direction": "col", "gap": "token:space-lg" } } }, "content": {}, "style": { "className": "newsletter", "background": "token:color-apricot" }, "provenance": { "createdBy": "ai", "transactionId": "tx_initial" } },
-    "node_newsletter_copy": { "id": "node_newsletter_copy", "role": "group", "children": ["node_newsletter_title", "node_newsletter_body"], "layout": { "mode": "flex", "direction": "col", "gap": "token:space-sm" }, "content": {}, "style": { "className": "newsletter-copy" }, "provenance": { "createdBy": "ai", "transactionId": "tx_initial" } },
-    "node_newsletter_title": { "id": "node_newsletter_title", "role": "heading", "children": [], "content": { "heading": "A better morning, now and then." }, "style": {}, "provenance": { "createdBy": "ai", "transactionId": "tx_initial" } },
-    "node_newsletter_body": { "id": "node_newsletter_body", "role": "text", "children": [], "content": { "body": "New coffees, thoughtful recipes, and field notes. Sent twice a month, never before sunrise." }, "style": {}, "provenance": { "createdBy": "ai", "transactionId": "tx_initial" } },
-    "node_newsletter_form": { "id": "node_newsletter_form", "role": "form", "children": ["node_newsletter_submit"], "layout": { "mode": "flex", "direction": "col", "gap": "token:space-xs" }, "content": { "label": "Email address", "placeholder": "you@example.com" }, "style": { "className": "newsletter-form" }, "provenance": { "createdBy": "ai", "transactionId": "tx_initial" } },
-    "node_newsletter_submit": { "id": "node_newsletter_submit", "role": "button", "children": [], "content": { "label": "Join the Morrow letter" }, "style": {}, "provenance": { "createdBy": "ai", "transactionId": "tx_initial" } },
-    "node_footer": { "id": "node_footer", "role": "footer", "children": ["node_footer_brand", "node_footer_links", "node_footer_bottom"], "layout": { "mode": "grid", "direction": "row", "gap": "token:space-xl" }, "overrides": { "mobile": { "layout": { "mode": "flex", "direction": "col", "gap": "token:space-xl" } } }, "content": {}, "style": { "className": "site-footer", "background": "token:color-ink" }, "provenance": { "createdBy": "ai", "transactionId": "tx_initial" } },
-    "node_footer_brand": { "id": "node_footer_brand", "role": "brand", "children": [], "content": { "heading": "MORROW", "body": "Roasting expressive coffees for slower, brighter mornings.", "location": "Naarm / Melbourne · Australia" }, "style": { "className": "footer-brand" }, "provenance": { "createdBy": "ai", "transactionId": "tx_initial" } },
-    "node_footer_links": { "id": "node_footer_links", "role": "navigation", "children": [], "layout": { "mode": "grid", "direction": "row", "gap": "token:space-lg" }, "overrides": { "mobile": { "layout": { "mode": "flex", "direction": "col", "gap": "0" } } }, "content": { "groups": ["Shop", "Learn", "Visit"] }, "style": { "className": "footer-links" }, "provenance": { "createdBy": "ai", "transactionId": "tx_initial" } },
-    "node_footer_bottom": { "id": "node_footer_bottom", "role": "group", "children": [], "content": { "copyright": "© 2026 Morrow Coffee Roasters", "tagline": "Make room for morning." }, "style": { "className": "footer-bottom" }, "provenance": { "createdBy": "ai", "transactionId": "tx_initial" } }
+    "section_work_item_0": {
+      "id": "section_work_item_0",
+      "role": "card",
+      "children": [],
+      "content": {
+        "heading": "DevFlow 开发者工作台",
+        "body": "整合任务、代码审查与发布状态的轻量工作台，让个人开发者更专注于交付。"
+      },
+      "source": {
+        "pageSpecPath": "sections.work.items.0"
+      },
+      "provenance": {
+        "createdBy": "ai",
+        "transactionId": "tx_7cd81cb7-348f-4892-9de6-72f0c0e134e3"
+      }
+    },
+    "section_work_item_1": {
+      "id": "section_work_item_1",
+      "role": "card",
+      "children": [],
+      "content": {
+        "heading": "Open Notes 开源知识库",
+        "body": "支持 Markdown、全文检索与双向链接的个人知识管理工具，适合长期积累技术笔记。"
+      },
+      "source": {
+        "pageSpecPath": "sections.work.items.1"
+      },
+      "provenance": {
+        "createdBy": "ai",
+        "transactionId": "tx_7cd81cb7-348f-4892-9de6-72f0c0e134e3"
+      }
+    },
+    "section_work_item_2": {
+      "id": "section_work_item_2",
+      "role": "card",
+      "children": [],
+      "content": {
+        "heading": "API Monitor 服务监控",
+        "body": "面向小型团队的 API 可用性监控工具，提供实时告警、延迟趋势与事件记录。"
+      },
+      "source": {
+        "pageSpecPath": "sections.work.items.2"
+      },
+      "provenance": {
+        "createdBy": "ai",
+        "transactionId": "tx_7cd81cb7-348f-4892-9de6-72f0c0e134e3"
+      }
+    },
+    "section_about": {
+      "id": "section_about",
+      "role": "section",
+      "children": [
+        "section_about_image",
+        "section_about_copy"
+      ],
+      "content": {},
+      "source": {
+        "pageSpecPath": "sections.about"
+      },
+      "provenance": {
+        "createdBy": "ai",
+        "transactionId": "tx_7cd81cb7-348f-4892-9de6-72f0c0e134e3"
+      }
+    },
+    "section_about_image": {
+      "id": "section_about_image",
+      "role": "image",
+      "children": [],
+      "content": {
+        "alt": "开发者在笔记本电脑前进行编程工作",
+        "src": "https://images.unsplash.com/photo-1516321318423-f06f85e504b3?auto=format&fit=crop&w=1200&q=85"
+      },
+      "source": {
+        "pageSpecPath": "sections.about.image"
+      },
+      "provenance": {
+        "createdBy": "ai",
+        "transactionId": "tx_7cd81cb7-348f-4892-9de6-72f0c0e134e3"
+      }
+    },
+    "section_about_copy": {
+      "id": "section_about_copy",
+      "role": "container",
+      "children": [
+        "section_about_heading",
+        "section_about_body"
+      ],
+      "content": {},
+      "source": {
+        "pageSpecPath": "sections.about"
+      },
+      "provenance": {
+        "createdBy": "ai",
+        "transactionId": "tx_7cd81cb7-348f-4892-9de6-72f0c0e134e3"
+      }
+    },
+    "section_about_heading": {
+      "id": "section_about_heading",
+      "role": "heading",
+      "children": [],
+      "content": {
+        "heading": "在设计思维与工程质量之间找到平衡"
+      },
+      "source": {
+        "pageSpecPath": "sections.about.heading"
+      },
+      "provenance": {
+        "createdBy": "ai",
+        "transactionId": "tx_7cd81cb7-348f-4892-9de6-72f0c0e134e3"
+      }
+    },
+    "section_about_body": {
+      "id": "section_about_body",
+      "role": "text",
+      "children": [],
+      "content": {
+        "text": "我是一名专注于现代 Web 技术的独立开发者，喜欢将复杂需求拆解为清晰、可维护的系统。日常使用 TypeScript、React、Node.js 与云原生工具，也持续参与开源协作和技术写作。"
+      },
+      "source": {
+        "pageSpecPath": "sections.about.body"
+      },
+      "provenance": {
+        "createdBy": "ai",
+        "transactionId": "tx_7cd81cb7-348f-4892-9de6-72f0c0e134e3"
+      }
+    },
+    "section_proof": {
+      "id": "section_proof",
+      "role": "section",
+      "children": [
+        "section_proof_item_0",
+        "section_proof_item_1",
+        "section_proof_item_2",
+        "section_proof_item_3"
+      ],
+      "content": {
+        "heading": "持续构建，保持开放"
+      },
+      "source": {
+        "pageSpecPath": "sections.proof"
+      },
+      "provenance": {
+        "createdBy": "ai",
+        "transactionId": "tx_7cd81cb7-348f-4892-9de6-72f0c0e134e3"
+      }
+    },
+    "section_proof_item_0": {
+      "id": "section_proof_item_0",
+      "role": "card",
+      "children": [],
+      "content": {
+        "heading": "20+",
+        "text": "开源仓库"
+      },
+      "source": {
+        "pageSpecPath": "sections.proof.items.0"
+      },
+      "provenance": {
+        "createdBy": "ai",
+        "transactionId": "tx_7cd81cb7-348f-4892-9de6-72f0c0e134e3"
+      }
+    },
+    "section_proof_item_1": {
+      "id": "section_proof_item_1",
+      "role": "card",
+      "children": [],
+      "content": {
+        "heading": "1.2k+",
+        "text": "GitHub Stars"
+      },
+      "source": {
+        "pageSpecPath": "sections.proof.items.1"
+      },
+      "provenance": {
+        "createdBy": "ai",
+        "transactionId": "tx_7cd81cb7-348f-4892-9de6-72f0c0e134e3"
+      }
+    },
+    "section_proof_item_2": {
+      "id": "section_proof_item_2",
+      "role": "card",
+      "children": [],
+      "content": {
+        "heading": "5年",
+        "text": "开发经验"
+      },
+      "source": {
+        "pageSpecPath": "sections.proof.items.2"
+      },
+      "provenance": {
+        "createdBy": "ai",
+        "transactionId": "tx_7cd81cb7-348f-4892-9de6-72f0c0e134e3"
+      }
+    },
+    "section_proof_item_3": {
+      "id": "section_proof_item_3",
+      "role": "card",
+      "children": [],
+      "content": {
+        "heading": "30+",
+        "text": "技术文章"
+      },
+      "source": {
+        "pageSpecPath": "sections.proof.items.3"
+      },
+      "provenance": {
+        "createdBy": "ai",
+        "transactionId": "tx_7cd81cb7-348f-4892-9de6-72f0c0e134e3"
+      }
+    },
+    "section_contact": {
+      "id": "section_contact",
+      "role": "section",
+      "children": [
+        "section_contact_heading",
+        "section_contact_body",
+        "section_contact_action"
+      ],
+      "content": {},
+      "source": {
+        "pageSpecPath": "sections.contact"
+      },
+      "provenance": {
+        "createdBy": "ai",
+        "transactionId": "tx_7cd81cb7-348f-4892-9de6-72f0c0e134e3"
+      }
+    },
+    "section_contact_heading": {
+      "id": "section_contact_heading",
+      "role": "heading",
+      "children": [],
+      "content": {
+        "heading": "有一个值得实现的想法？"
+      },
+      "source": {
+        "pageSpecPath": "sections.contact.heading"
+      },
+      "provenance": {
+        "createdBy": "ai",
+        "transactionId": "tx_7cd81cb7-348f-4892-9de6-72f0c0e134e3"
+      }
+    },
+    "section_contact_body": {
+      "id": "section_contact_body",
+      "role": "text",
+      "children": [],
+      "content": {
+        "text": "无论是开源协作、产品开发还是技术交流，都欢迎给我发邮件。"
+      },
+      "source": {
+        "pageSpecPath": "sections.contact.body"
+      },
+      "provenance": {
+        "createdBy": "ai",
+        "transactionId": "tx_7cd81cb7-348f-4892-9de6-72f0c0e134e3"
+      }
+    },
+    "section_contact_action": {
+      "id": "section_contact_action",
+      "role": "button",
+      "children": [],
+      "content": {
+        "text": "发送邮件"
+      },
+      "source": {
+        "pageSpecPath": "sections.contact.action"
+      },
+      "provenance": {
+        "createdBy": "ai",
+        "transactionId": "tx_7cd81cb7-348f-4892-9de6-72f0c0e134e3"
+      }
+    },
+    "page_footer": {
+      "id": "page_footer",
+      "role": "footer",
+      "children": [
+        "page_footer_brand",
+        "page_footer_links",
+        "page_footer_copyright"
+      ],
+      "content": {},
+      "source": {
+        "pageSpecPath": "footer"
+      },
+      "provenance": {
+        "createdBy": "ai",
+        "transactionId": "tx_7cd81cb7-348f-4892-9de6-72f0c0e134e3"
+      }
+    },
+    "page_footer_brand": {
+      "id": "page_footer_brand",
+      "role": "container",
+      "children": [],
+      "content": {
+        "heading": "LIN MO / 林墨",
+        "body": "用清晰的设计与可靠的代码创造长期价值。"
+      },
+      "source": {
+        "pageSpecPath": "footer"
+      },
+      "provenance": {
+        "createdBy": "ai",
+        "transactionId": "tx_7cd81cb7-348f-4892-9de6-72f0c0e134e3"
+      }
+    },
+    "page_footer_links": {
+      "id": "page_footer_links",
+      "role": "container",
+      "children": [
+        "page_footer_link_0",
+        "page_footer_link_1"
+      ],
+      "content": {},
+      "source": {
+        "pageSpecPath": "footer.links"
+      },
+      "provenance": {
+        "createdBy": "ai",
+        "transactionId": "tx_7cd81cb7-348f-4892-9de6-72f0c0e134e3"
+      }
+    },
+    "page_footer_link_0": {
+      "id": "page_footer_link_0",
+      "role": "link",
+      "children": [],
+      "content": {
+        "text": "GitHub"
+      },
+      "source": {
+        "pageSpecPath": "footer.links.0"
+      },
+      "provenance": {
+        "createdBy": "ai",
+        "transactionId": "tx_7cd81cb7-348f-4892-9de6-72f0c0e134e3"
+      }
+    },
+    "page_footer_link_1": {
+      "id": "page_footer_link_1",
+      "role": "link",
+      "children": [],
+      "content": {
+        "text": "邮箱"
+      },
+      "source": {
+        "pageSpecPath": "footer.links.1"
+      },
+      "provenance": {
+        "createdBy": "ai",
+        "transactionId": "tx_7cd81cb7-348f-4892-9de6-72f0c0e134e3"
+      }
+    },
+    "page_footer_copyright": {
+      "id": "page_footer_copyright",
+      "role": "text",
+      "children": [],
+      "content": {
+        "text": "© 2025 林墨。基于 GitHub Pages 发布。"
+      },
+      "source": {
+        "pageSpecPath": "footer.copyright"
+      },
+      "provenance": {
+        "createdBy": "ai",
+        "transactionId": "tx_7cd81cb7-348f-4892-9de6-72f0c0e134e3"
+      }
+    },
+    "page_root": {
+      "id": "page_root",
+      "role": "page",
+      "children": [
+        "page_header",
+        "page_hero",
+        "section_work",
+        "section_about",
+        "section_proof",
+        "section_contact",
+        "page_footer"
+      ],
+      "content": {},
+      "provenance": {
+        "createdBy": "ai",
+        "transactionId": "tx_7cd81cb7-348f-4892-9de6-72f0c0e134e3"
+      }
+    }
   },
   "tokens": {
-    "color-surface": "#f3eddf",
-    "color-surface-deep": "#e8dfcf",
-    "color-cream": "#fff9ed",
-    "color-ink": "#251b17",
-    "color-clay": "#c65f47",
-    "color-apricot": "#e8a467",
-    "color-sage": "#2f4b42",
-    "space-xs": "0.75rem",
-    "space-sm": "1.25rem",
-    "space-md": "2rem",
-    "space-lg": "3rem",
-    "space-xl": "5rem",
-    "text-display": "clamp(3.3rem, 6.6vw, 6.875rem)",
-    "font-display": "Newsreader, Georgia, serif",
-    "font-body": "DM Sans, Helvetica Neue, sans-serif",
-    "size-hero-mobile": "min(116vw, 32.5rem)"
+    "viewport.width": 1180,
+    "color.background": "#ffffff",
+    "color.surface": "#f3f5f4",
+    "color.text": "#17201c",
+    "color.muted": "#66716b",
+    "color.accent": "#176b4d"
+  },
+  "breakpoints": [
+    {
+      "id": "desktop",
+      "label": "Desktop",
+      "width": 1180
+    }
+  ],
+  "provenance": {
+    "pageSpecSchemaVersion": "1",
+    "transactionId": "tx_7cd81cb7-348f-4892-9de6-72f0c0e134e3"
   }
 }

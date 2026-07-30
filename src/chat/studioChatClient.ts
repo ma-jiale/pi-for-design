@@ -1,193 +1,116 @@
-export interface UidrNode {
+export interface ChatMessage {
   id: string
-  role: string
-  children: string[]
-  content?: Record<string, string>
+  role: 'user' | 'assistant' | 'error'
+  text: string
+  createdAt: string
 }
 
-export interface UidrDocument {
+export interface ProjectSummary {
   version: string
-  revision: string
-  documentVersion?: string
-  nodes: Record<string, UidrNode>
+  title: string
+  description: string
+  updatedAt: string
 }
 
-type PatchOperation =
-  | { id: string; op: 'set_text'; target: string; value: string }
-  | { id: string; op: 'set_class'; target: string; value: string }
-  | { id: string; op: 'set_prop'; target: string; name: string; value: string }
-
-interface Proposal {
+export interface ChatSession {
   id: string
-  baseVersion: string
-  intent: string
-  scope: string[]
-  message: string
-  operations: PatchOperation[]
+  createdAt: string
+  updatedAt: string
+  messages: ChatMessage[]
+  project: ProjectSummary | null
 }
+
+export type ChatStreamEvent =
+  | { type: 'status'; messageId: string; message: string }
+  | { type: 'text.delta'; messageId: string; delta: string }
+  | { type: 'message.completed'; message: ChatMessage }
+  | { type: 'project.updated'; project: ProjectSummary }
+  | { type: 'error'; message: ChatMessage }
 
 export interface SendMessageInput {
   prompt: string
   selectedIds: string[]
-  uidr: UidrDocument
-}
-
-export interface SendMessageResult {
-  uidr: UidrDocument
-  message: string
 }
 
 export interface ChatClient {
-  connect(): Promise<UidrDocument>
-  send(input: SendMessageInput): Promise<SendMessageResult>
+  connect(): Promise<ChatSession>
+  send(input: SendMessageInput, onEvent: (event: ChatStreamEvent) => void): Promise<void>
 }
+
+const SESSION_STORAGE_KEY = 'copperplate.agent-session'
 
 function appUrl(path: string) {
   return `${import.meta.env.BASE_URL}${path.replace(/^\/+/, '')}`
 }
 
-function findAncestorByRole(uidr: UidrDocument, nodeId: string | undefined, role: string) {
-  if (!nodeId) return undefined
-  const parentById = new Map<string, string>()
-  Object.values(uidr.nodes).forEach((node) => {
-    node.children.forEach((childId) => parentById.set(childId, node.id))
-  })
+class SessionChatClient implements ChatClient {
+  private sessionId: string | null = null
 
-  let currentId: string | undefined = nodeId
-  while (currentId) {
-    if (uidr.nodes[currentId]?.role === role) return currentId
-    currentId = parentById.get(currentId)
-  }
-  return undefined
-}
-
-function findDescendantByRole(uidr: UidrDocument, roots: string[], role: string) {
-  const queue = [...roots]
-  const visited = new Set<string>()
-
-  while (queue.length > 0) {
-    const id = queue.shift()
-    if (!id || visited.has(id)) continue
-    visited.add(id)
-    const node = uidr.nodes[id]
-    if (!node) continue
-    if (node.role === role) return id
-    queue.push(...node.children)
-  }
-
-  return undefined
-}
-
-function findNode(uidr: UidrDocument, ids: string[], fallback: string) {
-  return ids.find((id) => uidr.nodes[id]) ?? (uidr.nodes[fallback] ? fallback : ids[0] ?? fallback)
-}
-
-function planLocalChange(prompt: string, selectedIds: string[], uidr: UidrDocument): Proposal {
-  const requestedScope = selectedIds.length > 0 ? selectedIds : ['node_hero']
-  const normalized = prompt.trim().toLowerCase()
-  const heroId =
-    requestedScope.find((id) => uidr.nodes[id]?.role === 'hero') ??
-    findAncestorByRole(uidr, requestedScope[0], 'hero') ??
-    findDescendantByRole(uidr, requestedScope, 'hero') ??
-    findNode(uidr, ['node_hero', ...requestedScope], 'node_hero')
-  const heroTitleId =
-    findDescendantByRole(uidr, [heroId], 'heading') ??
-    findNode(uidr, ['node_hero_title'], 'node_hero_title')
-  const textTargetId =
-    requestedScope.find((id) => ['heading', 'text'].includes(uidr.nodes[id]?.role ?? '')) ??
-    findDescendantByRole(uidr, requestedScope, 'heading') ??
-    findDescendantByRole(uidr, requestedScope, 'text') ??
-    heroTitleId
-  const heroVisualId =
-    findDescendantByRole(uidr, [heroId], 'image') ??
-    findNode(uidr, ['node_hero_visual'], 'node_hero_visual')
-  const operations: PatchOperation[] = []
-  let scope = requestedScope
-  let message = 'Refined the selected area while keeping the rest of the page unchanged.'
-
-  if (/crowded|cramped|breathing|spacing|airy|whitespace|white space/.test(normalized)) {
-    scope = [heroId]
-    message = 'Added more breathing room and strengthened the page hierarchy.'
-    operations.push(
-      { id: 'op_spacing', op: 'set_class', target: heroId, value: 'hero-shell hero-shell--airy' },
-      {
-        id: 'op_title_focus',
-        op: 'set_class',
-        target: heroTitleId,
-        value: 'hero-title hero-title--focused',
-      },
-    )
-  } else if (/green|sage|natural|fresh/.test(normalized)) {
-    scope = [heroId]
-    message = 'Updated the page with a fresher sage accent.'
-    operations.push({
-      id: 'op_accent',
-      op: 'set_prop',
-      target: heroVisualId,
-      name: 'accent',
-      value: 'sage',
-    })
-  } else {
-    const quoted = prompt.match(/[“"]([^”"]+)[”"]/)?.[1]
-    if (quoted) {
-      message = `Changed the selected copy to “${quoted}”.`
-      operations.push({ id: 'op_copy', op: 'set_text', target: textTargetId, value: quoted })
-    } else {
-      scope = [heroId]
-      message = 'Increased the visual emphasis of the main heading.'
-      operations.push({
-        id: 'op_emphasis',
-        op: 'set_class',
-        target: heroTitleId,
-        value: 'hero-title hero-title--focused',
-      })
+  async connect(): Promise<ChatSession> {
+    const storedSessionId = window.localStorage.getItem(SESSION_STORAGE_KEY)
+    if (storedSessionId) {
+      const restored = await fetch(appUrl(`api/sessions/${storedSessionId}`))
+      if (restored.ok) {
+        const body = (await restored.json()) as { session: ChatSession }
+        this.sessionId = body.session.id
+        return body.session
+      }
+      if (restored.status !== 404) throw new Error('Workspace unavailable')
+      window.localStorage.removeItem(SESSION_STORAGE_KEY)
     }
-  }
 
-  return {
-    id: `tx_${Date.now().toString(36)}`,
-    baseVersion: uidr.revision ?? uidr.documentVersion ?? uidr.version,
-    intent: prompt,
-    scope,
-    message,
-    operations,
-  }
-}
-
-class LocalStudioChatClient implements ChatClient {
-  async connect(): Promise<UidrDocument> {
-    const response = await fetch(appUrl('api/uidr'))
+    const response = await fetch(appUrl('api/sessions'), { method: 'POST' })
     if (!response.ok) throw new Error('Workspace unavailable')
-    const result = (await response.json()) as UidrDocument | { uidr: UidrDocument }
-    return 'uidr' in result ? result.uidr : result
+    const body = (await response.json()) as { session: ChatSession }
+    this.sessionId = body.session.id
+    window.localStorage.setItem(SESSION_STORAGE_KEY, body.session.id)
+    return body.session
   }
 
-  async send({ prompt, selectedIds, uidr }: SendMessageInput): Promise<SendMessageResult> {
-    const proposal = planLocalChange(prompt, selectedIds, uidr)
-    const response = await fetch(appUrl('api/patch'), {
+  async send(input: SendMessageInput, onEvent: (event: ChatStreamEvent) => void) {
+    if (!this.sessionId) throw new Error('Workspace unavailable')
+    const response = await fetch(appUrl(`api/sessions/${this.sessionId}/messages`), {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        id: proposal.id,
-        baseVersion: proposal.baseVersion,
-        prompt: proposal.intent,
-        restatement: proposal.message,
-        scope: proposal.scope,
-        operations: proposal.operations,
-        acceptance: ['scope_only', 'desktop_no_overflow'],
-        status: 'approved',
-      }),
+      body: JSON.stringify({ message: input.prompt, selection: input.selectedIds }),
     })
-    const result = (await response.json()) as { ok?: boolean; uidr?: UidrDocument; error?: string }
-    if (!response.ok || result.ok === false) {
-      throw new Error(result.error ?? 'The change could not be applied.')
+    if (!response.ok || !response.body) {
+      const body = (await response.json().catch(() => ({}))) as { error?: string }
+      throw new Error(body.error ?? 'The change could not be applied.')
     }
 
-    return {
-      uidr: result.uidr ?? (await this.connect()),
-      message: proposal.message,
+    const reader = response.body.getReader()
+    const decoder = new TextDecoder()
+    let buffer = ''
+
+    while (true) {
+      const { value, done } = await reader.read()
+      buffer += decoder.decode(value, { stream: !done })
+      let boundary = buffer.indexOf('\n\n')
+      while (boundary >= 0) {
+        const block = buffer.slice(0, boundary)
+        buffer = buffer.slice(boundary + 2)
+        const event = parseSseEvent(block)
+        if (event) onEvent(event)
+        boundary = buffer.indexOf('\n\n')
+      }
+      if (done) break
     }
   }
 }
 
-export const studioChatClient: ChatClient = new LocalStudioChatClient()
+function parseSseEvent(block: string): ChatStreamEvent | null {
+  const data = block
+    .split('\n')
+    .filter((line) => line.startsWith('data:'))
+    .map((line) => line.slice(5).trimStart())
+    .join('\n')
+  if (!data) return null
+  try {
+    return JSON.parse(data) as ChatStreamEvent
+  } catch {
+    return null
+  }
+}
+
+export const studioChatClient: ChatClient = new SessionChatClient()

@@ -35,7 +35,11 @@ function normalizeWheelDelta(delta: number, deltaMode: number) {
   return delta
 }
 
-export function CanvasStage() {
+interface CanvasStageProps {
+  previewRevision: string
+}
+
+export function CanvasStage({ previewRevision }: CanvasStageProps) {
   const containerRef = useRef<HTMLDivElement>(null)
   const iframeRef = useRef<HTMLIFrameElement>(null)
   const [view, setView] = useState<ViewState>({ x: 100, y: 80, scale: 0.8 })
@@ -210,7 +214,7 @@ export function CanvasStage() {
         <iframe
           ref={iframeRef}
           data-preview-frame="desktop"
-          src={`${import.meta.env.BASE_URL}preview.html?frameId=desktop&breakpoint=desktop`}
+          src={`${import.meta.env.BASE_URL}preview.html?frameId=desktop&breakpoint=desktop&projectVersion=${encodeURIComponent(previewRevision)}`}
           title="Desktop website preview"
           sandbox="allow-scripts allow-same-origin"
         />
