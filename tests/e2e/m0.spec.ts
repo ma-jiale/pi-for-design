@@ -4,81 +4,177 @@ test.afterEach(async ({ request }) => {
   await request.post('api/reset')
 })
 
-test('embeds live desktop and mobile Vite previews', async ({ page }) => {
+test('shows only the minimal brand, canvas, desktop preview, and agent terminal', async ({ page }) => {
   await page.goto('./')
 
-  const desktopFrame = page.locator('iframe[data-preview-frame="desktop"]')
-  const mobileFrame = page.locator('iframe[data-preview-frame="mobile"]')
-  await expect(desktopFrame).toHaveCount(1)
-  await expect(mobileFrame).toHaveCount(1)
+  await expect(page.locator('.brand-logo img')).toHaveAttribute('src', /logo-640_640/)
+  await expect(page.getByLabel('Design canvas')).toBeVisible()
+  await expect(page.locator('link[rel="icon"]')).toHaveAttribute('href', /logo-favicon\.png/)
+  await expect(page.getByRole('region', { name: 'Agent terminal', exact: true })).toBeVisible()
+  await expect(page.locator('iframe[data-preview-frame="desktop"]')).toHaveCount(1)
+  await expect(page.locator('iframe[data-preview-frame="mobile"]')).toHaveCount(0)
 
-  const desktop = page.frameLocator('iframe[data-preview-frame="desktop"]')
-  const mobile = page.frameLocator('iframe[data-preview-frame="mobile"]')
-  await expect(desktop.locator('[data-uidr="node_hero"]')).toBeVisible()
-  await expect(mobile.locator('[data-uidr="node_hero"]')).toBeVisible()
-})
-
-test('maps a rendered DOM selection back to its stable UIDR id', async ({ page }) => {
-  await page.goto('./')
-  const desktop = page.frameLocator('iframe[data-preview-frame="desktop"]')
-
-  await desktop.locator('[data-uidr="node_hero_body"]').click()
-
-  await expect(page.getByText('node_hero_body', { exact: true }).first()).toBeVisible()
-  await page.getByRole('button', { name: 'Inspect', exact: true }).click()
-  await expect(page.getByText('Canvas mapping')).toBeVisible()
-  await expect(page.locator('.mapping-code')).toContainText('node_hero_body')
-})
-
-test('keeps the default hero proposal inside scope after selecting body copy', async ({ page }) => {
-  await page.goto('./')
-  const desktop = page.frameLocator('iframe[data-preview-frame="desktop"]')
-
-  await desktop.locator('[data-uidr="node_hero_body"]').click()
-  await expect(page.getByText('node_hero_body', { exact: true }).first()).toBeVisible()
-  await page
-    .getByRole('textbox', { name: 'Design intent', exact: true })
-    .fill('Too crowded — give the title more breathing room')
-  await page.getByRole('button', { name: 'Submit design intent' }).click()
-
-  const targets = page.locator('.proposal-card .operation-list .operation-target')
-  await expect(targets).toHaveCount(2)
-  await expect(targets.nth(0)).toHaveAttribute('data-target', 'node_hero')
-  await expect(targets.nth(1)).toHaveAttribute('data-target', 'node_hero_title')
-
-  await targets.nth(1).hover()
-  await expect(desktop.locator('[data-uidr="node_hero_title"]')).toHaveAttribute(
-    'data-preview-hover',
-    'true',
-  )
-  await page.locator('.proposal-card h3').first().hover()
-  await expect(desktop.locator('[data-uidr="node_hero_title"]')).not.toHaveAttribute(
-    'data-preview-hover',
-    'true',
-  )
-
-  await page.getByRole('button', { name: 'Apply selected' }).click()
-  await expect(page.locator('.proposal-status')).toHaveText('applied')
-})
-
-test('keeps both breakpoints free of horizontal overflow', async ({ page }) => {
-  await page.goto('./')
-
-  for (const frameId of ['desktop', 'mobile'] as const) {
-    const frame = page.frameLocator(`iframe[data-preview-frame="${frameId}"]`)
-    const metrics = await frame.locator('html').evaluate((element) => ({
-      clientWidth: element.clientWidth,
-      scrollWidth: element.scrollWidth,
-    }))
-    expect(metrics.scrollWidth).toBeLessThanOrEqual(metrics.clientWidth + 1)
+  for (const selector of ['.topbar', '.left-sidebar', '.right-sidebar', '.canvas-tools', '.viewport-legend']) {
+    await expect(page.locator(selector)).toHaveCount(0)
   }
+
+  const text = await page.locator('body').innerText()
+  expect(text).not.toContain('Stable mapping')
+  expect(text).not.toContain('UIDR nodes connected')
+  expect(text).not.toContain('UIDR synced')
+  expect(text).not.toContain('Phase 1')
+  expect(text).not.toContain('M0')
+  expect(text).not.toContain('Vite preview')
 })
 
-test('applies a source-local text transaction and updates UIDR revision', async ({ page, request }) => {
+test('renders a square white terminal with a natural-language conversation', async ({ page }) => {
+  await page.goto('./')
+
+  const terminal = page.getByRole('region', { name: 'Agent terminal', exact: true })
+  const bounds = await terminal.boundingBox()
+  expect(bounds?.width).toBe(380)
+  expect(bounds?.height).toBe(380)
+  await expect(terminal).toHaveCSS('background-color', 'rgb(255, 255, 255)')
+  await expect(terminal).toHaveCSS('border-top-color', 'rgb(17, 17, 17)')
+  await expect(page.getByText('What would you like to change on the page?')).toBeVisible()
+  await expect(page.getByRole('textbox', { name: 'Message the agent' })).toBeEnabled()
+})
+
+test('moves, minimizes, restores, and persists the terminal window', async ({ page }) => {
+  await page.goto('./')
+
+  const terminal = page.getByRole('region', { name: 'Agent terminal', exact: true })
+  const titlebar = page.locator('.terminal-titlebar')
+  const before = await terminal.boundingBox()
+  if (!before) throw new Error('Terminal bounds were unavailable')
+
+  await titlebar.hover({ position: { x: 120, y: 20 } })
+  await page.mouse.down()
+  await page.mouse.move(before.x - 90, before.y - 70, { steps: 6 })
+  await page.mouse.up()
+
+  const moved = await terminal.boundingBox()
+  expect(moved?.x).not.toBe(before.x)
+  expect(moved?.y).not.toBe(before.y)
+
+  await page.getByRole('button', { name: 'Minimize agent terminal' }).click()
+  await expect(terminal).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'Restore agent terminal' })).toBeVisible()
+
+  await page.reload()
+  await expect(page.getByRole('button', { name: 'Restore agent terminal' })).toBeVisible()
+  await page.getByRole('button', { name: 'Restore agent terminal' }).click()
+
+  const restored = await page.getByRole('region', { name: 'Agent terminal', exact: true }).boundingBox()
+  expect(restored?.x).toBeCloseTo(moved?.x ?? 0, 0)
+  expect(restored?.y).toBeCloseTo(moved?.y ?? 0, 0)
+})
+
+test('supports trackpad pan, pinch zoom, pointer pan, and preview selection', async ({ page }) => {
+  await page.goto('./')
+
+  const canvas = page.getByLabel('Design canvas')
+  const frame = page.locator('.desktop-page-frame')
+  const initialScale = await canvas.getAttribute('data-scale')
+  const initialScaleValue = Number(initialScale)
+  const beforeTrackpadPan = await frame.boundingBox()
+  const initialUrl = page.url()
+
+  await expect(canvas).toHaveCSS('overscroll-behavior', 'none')
+
+  await canvas.hover({ position: { x: 80, y: 430 } })
+  await page.mouse.wheel(55, 70)
+  await expect.poll(async () => (await frame.boundingBox())?.x).not.toBe(beforeTrackpadPan?.x)
+  await expect.poll(async () => (await frame.boundingBox())?.y).not.toBe(beforeTrackpadPan?.y)
+  await expect(canvas).toHaveAttribute('data-scale', initialScale ?? '')
+  expect(page.url()).toBe(initialUrl)
+
+  const wheelWasCanceled = await canvas.evaluate(
+    (element) =>
+      new Promise<boolean>((resolve) => {
+        element.addEventListener('wheel', (event) => resolve(event.defaultPrevented), {
+          once: true,
+        })
+        element.dispatchEvent(
+          new WheelEvent('wheel', { bubbles: true, cancelable: true, deltaX: 80 }),
+        )
+      }),
+  )
+  expect(wheelWasCanceled).toBe(true)
+
+  await page.keyboard.down('Control')
+  await page.mouse.wheel(0, -120)
+  await page.keyboard.up('Control')
+  await expect(canvas).not.toHaveAttribute('data-scale', initialScale ?? '')
+  const scaleAfterCanvasPinch = Number(await canvas.getAttribute('data-scale'))
+  expect(scaleAfterCanvasPinch).toBeGreaterThan(initialScaleValue * 1.3)
+
+  const desktop = page.frameLocator('iframe[data-preview-frame="desktop"]')
+  const beforePreviewPan = await frame.boundingBox()
+  await desktop.locator('[data-uidr="node_hero_body"]').hover()
+  await page.mouse.wheel(-45, 60)
+  await expect.poll(async () => (await frame.boundingBox())?.x).not.toBe(beforePreviewPan?.x)
+  await expect.poll(async () => (await frame.boundingBox())?.y).not.toBe(beforePreviewPan?.y)
+
+  const scaleBeforePreviewPinch = await canvas.getAttribute('data-scale')
+  await page.keyboard.down('Control')
+  await page.mouse.wheel(0, 100)
+  await page.keyboard.up('Control')
+  await expect(canvas).not.toHaveAttribute('data-scale', scaleBeforePreviewPinch ?? '')
+  const scaleAfterPreviewPinch = Number(await canvas.getAttribute('data-scale'))
+  expect(scaleAfterPreviewPinch).toBeLessThan(Number(scaleBeforePreviewPinch) * 0.8)
+
+  const beforePan = await frame.boundingBox()
+  await canvas.hover({ position: { x: 70, y: 360 } })
+  await page.mouse.down()
+  await page.mouse.move(120, 410, { steps: 5 })
+  await page.mouse.up()
+  const afterPan = await frame.boundingBox()
+  expect(afterPan?.x).not.toBe(beforePan?.x)
+  expect(afterPan?.y).not.toBe(beforePan?.y)
+
+  await desktop.locator('[data-uidr="node_hero_body"]').click()
+  await expect(desktop.locator('[data-uidr="node_hero_body"]')).toHaveAttribute(
+    'data-preview-selected',
+    'true',
+  )
+})
+
+test('applies a terminal instruction and reports the result in the conversation', async ({ page }) => {
+  await page.goto('./')
+
+  const input = page.getByRole('textbox', { name: 'Message the agent' })
+  await input.fill('Change the headline to "Coffee worth lingering over."')
+  await page.getByRole('button', { name: 'Send message' }).click()
+
+  await expect(page.getByText('Changed the selected copy to “Coffee worth lingering over.”')).toBeVisible()
+  const desktop = page.frameLocator('iframe[data-preview-frame="desktop"]')
+  await expect(desktop.getByText('Coffee worth lingering over.')).toBeVisible()
+})
+
+test('keeps the desktop preview free of horizontal overflow', async ({ page }) => {
+  await page.goto('./')
+
+  const metrics = await page
+    .frameLocator('iframe[data-preview-frame="desktop"]')
+    .locator('html')
+    .evaluate((element) => ({ clientWidth: element.clientWidth, scrollWidth: element.scrollWidth }))
+  expect(metrics.scrollWidth).toBeLessThanOrEqual(metrics.clientWidth + 1)
+})
+
+test('shows an in-terminal offline state without technical API language', async ({ page }) => {
+  await page.route('**/api/uidr', (route) => route.abort())
+  await page.goto('./')
+
+  await expect(page.getByText("I can't reach the workspace right now. Please try again shortly.")).toBeVisible()
+  await expect(page.getByRole('textbox', { name: 'Message the agent' })).toBeDisabled()
+  await expect(page.locator('.toast')).toHaveCount(0)
+  expect(await page.locator('body').innerText()).not.toContain('API')
+})
+
+test('applies a source-local text transaction and updates the current revision', async ({ page, request }) => {
   const uidrResponse = await request.get('api/uidr')
-  const before = (await uidrResponse.json()) as {
-    uidr: { revision: string }
-  }
+  const before = (await uidrResponse.json()) as { uidr: { revision: string } }
 
   const patchResponse = await request.post('api/patch', {
     data: {
@@ -102,9 +198,7 @@ test('applies a source-local text transaction and updates UIDR revision', async 
     changes: unknown[]
   }
   expect(result.uidr.revision).not.toBe(before.uidr.revision)
-  expect(result.uidr.nodes.node_hero_body.content?.text).toBe(
-    'Bright coffee for deliberate mornings.',
-  )
+  expect(result.uidr.nodes.node_hero_body.content?.text).toBe('Bright coffee for deliberate mornings.')
   expect(result.changes).toHaveLength(1)
 
   await page.goto('./')
@@ -112,109 +206,8 @@ test('applies a source-local text transaction and updates UIDR revision', async 
   await expect(desktop.getByText('Bright coffee for deliberate mornings.')).toBeVisible()
 })
 
-test('validates the refined GUI interactions and visual states', async ({ page }) => {
+test('captures the accepted phase-one desktop interface', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 })
   await page.goto('./')
-  await expect(page.getByText('UIDR synced')).toBeVisible()
-
-  const studioText = await page.locator('body').innerText()
-  expect(studioText).not.toMatch(/[\u3400-\u9fff]/u)
-  for (const frameId of ['desktop', 'mobile'] as const) {
-    const previewText = await page
-      .frameLocator(`iframe[data-preview-frame="${frameId}"]`)
-      .locator('body')
-      .innerText()
-    expect(previewText).not.toMatch(/[\u3400-\u9fff]/u)
-  }
-
-  const zoomValue = page.locator('.zoom-value')
-  const initialZoom = await zoomValue.textContent()
-  await page.locator('.canvas-stage').hover({ position: { x: 500, y: 300 } })
-  await page.keyboard.down('Control')
-  await page.mouse.wheel(0, -500)
-  await page.keyboard.up('Control')
-  await expect(zoomValue).not.toHaveText(initialZoom ?? '')
-
-  const layerRows = page.locator('.layer-row')
-  const expandedLayerCount = await layerRows.count()
-  const rootToggle = page.locator('.layer-toggle').first()
-  await rootToggle.click()
-  await expect(rootToggle).toHaveAttribute('aria-expanded', 'false')
-  expect(await layerRows.count()).toBeLessThan(expandedLayerCount)
-  await rootToggle.click()
-  await expect(layerRows).toHaveCount(expandedLayerCount)
-
-  const search = page.getByRole('textbox', { name: 'Search layers' })
-  await search.fill('node_hero_title')
-  await expect(layerRows).toHaveCount(1)
-  await expect(page.locator('.layer-select')).toContainText('heading')
-  const desktop = page.frameLocator('iframe[data-preview-frame="desktop"]')
-  await page.locator('.layer-select').hover()
-  await expect(desktop.locator('[data-uidr="node_hero_title"]')).toHaveAttribute(
-    'data-preview-hover',
-    'true',
-  )
-  await page.getByRole('button', { name: 'Clear layer search' }).click()
-  await expect(search).toHaveValue('')
-
-  const intent = page.getByRole('textbox', { name: 'Design intent', exact: true })
-  const submit = page.getByRole('button', { name: 'Submit design intent' })
-
-  await intent.fill('Too crowded — give the title more breathing room')
-  await submit.click()
-  let targets = page.locator('.proposal-card .operation-target')
-  await expect(targets).toHaveCount(2)
-  await expect(targets.nth(0)).toHaveText('hero')
-  await expect(targets.nth(1)).toHaveText('heading')
-
-  await intent.fill('Make the hero feel fresh and sage green')
-  await submit.click()
-  targets = page.locator('.proposal-card .operation-target')
-  await expect(targets).toHaveCount(1)
-  await expect(targets).toHaveAttribute('data-target', 'node_hero_visual')
-  await expect(targets).toHaveText('image')
-
-  await intent.fill('Change the headline to "Coffee worth lingering over."')
-  await submit.click()
-  targets = page.locator('.proposal-card .operation-target')
-  await expect(targets).toHaveCount(1)
-  await expect(targets).toHaveAttribute('data-target', 'node_hero_title')
-  await expect(targets).toHaveText('heading')
-
-  await page.getByRole('button', { name: 'Apply selected' }).click()
-  await expect(page.locator('.proposal-status')).toHaveText('applied')
-  await expect(page.locator('.toast--success')).toBeVisible()
-  await expect(page.locator('.toast--success')).toHaveCSS('border-left-color', 'rgb(53, 131, 109)')
-
-  await page.getByRole('tab', { name: 'History' }).click()
-  const pendingRollback = page.locator('.history-item').nth(1)
-  await expect(pendingRollback).toBeDisabled()
-  await expect(pendingRollback).toHaveAttribute('title', 'Version rollback coming in M1')
-  await expect(pendingRollback).toHaveCSS('opacity', '0.55')
-
-  await page.getByRole('button', { name: 'Sticky note (M2)' }).click()
-  await page.waitForTimeout(2000)
-  await page.getByRole('button', { name: 'Arrow (M2)' }).click()
-  await page.waitForTimeout(1400)
-  await expect(page.locator('.toast--info')).toBeVisible()
-
-  await page.route('**/api/export', (route) => route.abort())
-  await page.getByRole('button', { name: 'Export source' }).click()
-  const errorToast = page.locator('.toast--error')
-  await expect(errorToast).toBeVisible()
-  await expect(errorToast).toHaveCSS('border-left-color', 'rgb(179, 64, 42)')
-
-  await page.getByRole('tab', { name: 'Layers' }).click()
-  await page.screenshot({ path: 'test-results/gui-refinement.png', fullPage: true })
-})
-
-test('disables the composer and shows an offline state when the API is unavailable', async ({ page }) => {
-  await page.route('**/api/uidr', (route) => route.abort())
-  await page.goto('./')
-
-  await expect(page.getByText('Dev API offline — start Vite to enable editing')).toBeVisible()
-  await expect(page.getByRole('textbox', { name: 'Design intent', exact: true })).toBeDisabled()
-  await expect(page.getByRole('button', { name: 'Submit design intent' })).toBeDisabled()
-  const errorToast = page.locator('.toast--error')
-  await expect(errorToast).toBeVisible()
-  await expect(errorToast).toHaveCSS('border-left-color', 'rgb(179, 64, 42)')
+  await page.screenshot({ path: 'test-results/phase-one-accepted.png', fullPage: true })
 })

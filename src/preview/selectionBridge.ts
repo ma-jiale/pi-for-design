@@ -373,12 +373,31 @@ export function installPreviewBridge(): () => void {
 
   const onResize = (): void => scheduleGeometryMessage("resize");
   const onScroll = (): void => scheduleGeometryMessage("scroll");
+  const onWheel = (event: WheelEvent): void => {
+    event.preventDefault();
+    window.parent.postMessage(
+      {
+        type: "preview:wheel",
+        source: PREVIEW_SOURCE,
+        version: 1,
+        frameId,
+        clientX: event.clientX,
+        clientY: event.clientY,
+        deltaX: event.deltaX,
+        deltaY: event.deltaY,
+        deltaMode: event.deltaMode,
+        ctrlKey: event.ctrlKey,
+      },
+      "*",
+    );
+  };
   const mutationObserver = new MutationObserver(() => scheduleGeometryMessage("render"));
 
   document.addEventListener("click", onClick, true);
   window.addEventListener("message", onMessage);
   window.addEventListener("resize", onResize, { passive: true });
   window.addEventListener("scroll", onScroll, { passive: true });
+  window.addEventListener("wheel", onWheel, { passive: false });
   mutationObserver.observe(document.getElementById("preview-root") ?? document.body, {
     childList: true,
     attributes: true,
@@ -410,5 +429,6 @@ export function installPreviewBridge(): () => void {
     window.removeEventListener("message", onMessage);
     window.removeEventListener("resize", onResize);
     window.removeEventListener("scroll", onScroll);
+    window.removeEventListener("wheel", onWheel);
   };
 }
