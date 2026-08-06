@@ -4,8 +4,18 @@ import { SessionNotFoundError } from '../agent/projectRepository'
 
 const MAX_MESSAGE_BYTES = 128_000
 
+export interface SessionExportArchive {
+  archive: Buffer
+  filename: string
+}
+
+export type SessionExporter = (sessionId: string) => Promise<SessionExportArchive | null>
+
 export class AgentApiRouter {
-  constructor(private readonly service: AgentService) {}
+  constructor(
+    private readonly service: AgentService,
+    private readonly exportSession?: SessionExporter,
+  ) {}
 
   async handle(
     request: IncomingMessage,
@@ -25,12 +35,29 @@ export class AgentApiRouter {
       return true
     }
 
-    const match = pathname.match(new RegExp(`^${escapeRegExp(sessionsPath)}/(session_[a-f0-9-]+)(/messages)?$`, 'u'))
+    const match = pathname.match(
+      new RegExp(
+        `^${escapeRegExp(sessionsPath)}/(session_[a-f0-9-]+)(/(?:messages|export))?$`,
+        'u',
+      ),
+    )
     if (!match) return false
 
     const sessionId = match[1]
     const messagesRoute = match[2] === '/messages'
+    const exportRoute = match[2] === '/export'
     try {
+      if (exportRoute) {
+        assertMethod(request, 'GET')
+        if (!this.exportSession) {
+          throw new AgentApiError(501, 'Session export is unavailable.')
+        }
+        const result = await this.exportSession(sessionId)
+        if (!result) throw new AgentApiError(409, 'Create a website before exporting source.')
+        sendArchive(response, result.archive, result.filename)
+        return true
+      }
+
       if (!messagesRoute) {
         assertMethod(request, 'GET')
         sendJson(response, 200, { ok: true, session: await this.service.getSession(sessionId) })
@@ -131,6 +158,16 @@ function sendJson(response: ServerResponse, status: number, body: unknown) {
   response.end(`${JSON.stringify(body)}\n`)
 }
 
+function sendArchive(response: ServerResponse, archive: Buffer, filename: string) {
+  const safeFilename = filename.replace(/[^a-z0-9._-]+/giu, '-')
+  response.statusCode = 200
+  response.setHeader('Content-Type', 'application/zip')
+  response.setHeader('Content-Disposition', `attachment; filename="${safeFilename}"`)
+  response.setHeader('Content-Length', String(archive.length))
+  response.setHeader('Cache-Control', 'no-store')
+  response.end(archive)
+}
+
 function sendError(response: ServerResponse, error: unknown) {
   const status = error instanceof AgentApiError
     ? error.status
@@ -153,4 +190,3 @@ function escapeRegExp(value: string) {
 function isRecord(value: unknown): value is Record<string, unknown> {
   return Boolean(value) && typeof value === 'object' && !Array.isArray(value)
 }
-

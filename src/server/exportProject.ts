@@ -6,6 +6,16 @@ interface ExportProjectInput {
   cssSource: string
 }
 
+export interface AgentExportProjectInput {
+  title: string
+  pageSpecSource: string
+  uidrSource: string
+  generatedSource: string
+  rendererSource: string
+  rendererCssSource: string
+  pageSpecTypeSource: string
+}
+
 interface ArchiveEntry {
   name: string
   data: Buffer
@@ -104,6 +114,124 @@ function zip(files: Record<string, string>) {
   end.writeUInt16LE(0, 20)
 
   return Buffer.concat([...localParts, ...centralParts, end])
+}
+
+export function projectExportFilename(title: string) {
+  return `${projectSlug(title)}-source.zip`
+}
+
+export function createAgentProjectArchive({
+  title,
+  pageSpecSource,
+  uidrSource,
+  generatedSource,
+  rendererSource,
+  rendererCssSource,
+  pageSpecTypeSource,
+}: AgentExportProjectInput) {
+  const slug = projectSlug(title)
+  const root = `${slug}/`
+  const files: Record<string, string> = {
+    [`${root}package.json`]: `${JSON.stringify(
+      {
+        name: slug,
+        version: '0.1.0',
+        private: true,
+        type: 'module',
+        scripts: {
+          dev: 'vite',
+          build: 'tsc -b && vite build',
+          preview: 'vite preview',
+        },
+        dependencies: {
+          react: '^18.3.1',
+          'react-dom': '^18.3.1',
+        },
+        devDependencies: {
+          '@types/react': '^18.3.0',
+          '@types/react-dom': '^18.3.0',
+          '@vitejs/plugin-react': '^4.5.0',
+          typescript: '^5.8.3',
+          vite: '^7.0.0',
+        },
+      },
+      null,
+      2,
+    )}\n`,
+    [`${root}index.html`]: `<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>${escapeHtml(title)}</title>
+  </head>
+  <body><div id="root"></div><script type="module" src="/src/main.tsx"></script></body>
+</html>
+`,
+    [`${root}src/main.tsx`]: `import { StrictMode } from 'react'
+import { createRoot } from 'react-dom/client'
+import { GeneratedPage } from './preview/GeneratedPage'
+import './styles.css'
+
+const root = document.getElementById('root')
+if (!root) throw new Error('Root element not found')
+createRoot(root).render(<StrictMode><GeneratedPage /></StrictMode>)
+`,
+    [`${root}src/styles.css`]: `html, body, #root { margin: 0; min-width: 1180px; min-height: 100%; }\n`,
+    [`${root}src/preview/GeneratedPage.tsx`]: generatedSource,
+    [`${root}src/preview/PageRenderer.tsx`]: rendererSource,
+    [`${root}src/preview/agent-page.css`]: rendererCssSource,
+    [`${root}src/agent/pageSpec.ts`]: pageSpecTypeSource,
+    [`${root}src/page-spec.json`]: pageSpecSource,
+    [`${root}src/uidr.json`]: uidrSource,
+    [`${root}vite.config.ts`]: `import react from '@vitejs/plugin-react'
+import { defineConfig } from 'vite'
+
+export default defineConfig({ plugins: [react()] })
+`,
+    [`${root}tsconfig.json`]: `${JSON.stringify(
+      {
+        compilerOptions: {
+          target: 'ES2022',
+          lib: ['ES2022', 'DOM', 'DOM.Iterable'],
+          module: 'ESNext',
+          moduleResolution: 'Bundler',
+          resolveJsonModule: true,
+          isolatedModules: true,
+          noEmit: true,
+          jsx: 'react-jsx',
+          strict: true,
+          skipLibCheck: true,
+        },
+        include: ['src', 'vite.config.ts'],
+      },
+      null,
+      2,
+    )}\n`,
+    [`${root}README.md`]: `# ${title}\n\nExported by Copperplate.\n\n\`\`\`bash\nnpm install\nnpm run dev\n\`\`\`\n`,
+  }
+
+  return zip(files)
+}
+
+function projectSlug(title: string) {
+  const slug = title
+    .normalize('NFKD')
+    .replace(/[\u0300-\u036f]/gu, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/gu, '-')
+    .replace(/^-+|-+$/gu, '')
+    .slice(0, 60)
+  return slug || 'copperplate-page'
+}
+
+function escapeHtml(value: string) {
+  return value
+    .replace(/&/gu, '&amp;')
+    .replace(/</gu, '&lt;')
+    .replace(/>/gu, '&gt;')
+    .replace(/"/gu, '&quot;')
+    .replace(/'/gu, '&#39;')
 }
 
 export function createExportProjectArchive({

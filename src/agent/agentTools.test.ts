@@ -81,6 +81,25 @@ describe('Agent tools and project versions', () => {
     await expect(readFile(fixture.uidrPath, 'utf8')).resolves.toContain('"revision": "blank"')
     await expect(readFile(fixture.sourcePath, 'utf8')).resolves.toBe(BLANK_SOURCE)
   })
+
+  it('clears the current page without deleting its restorable version', async () => {
+    const fixture = await createRepositoryFixture(true)
+    const session = await fixture.repository.createSession()
+    const tools = new AgentTools(fixture.repository)
+    const created = await tools.createPage(session.id, 'Create a site', createFixturePageSpec())
+    const createdVersion = created.session.currentVersion
+
+    const cleared = await tools.clearPage(session.id)
+    expect(cleared.session.currentVersion).toBeNull()
+    expect(cleared.session.clearedFromVersion).toBe(createdVersion)
+    expect(cleared.session.versions).toHaveLength(1)
+    await expect(readFile(fixture.sourcePath, 'utf8')).resolves.toBe(BLANK_SOURCE)
+
+    const restored = await tools.restoreVersion(session.id)
+    expect(restored.session.currentVersion).toBe(createdVersion)
+    expect(restored.session.clearedFromVersion).toBeUndefined()
+    await expect(readFile(fixture.sourcePath, 'utf8')).resolves.toContain('COMMON GROUND')
+  })
 })
 
 async function createRepositoryFixture(withBlankProject = false) {

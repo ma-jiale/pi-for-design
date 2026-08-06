@@ -15,7 +15,7 @@ import {
   createModelAdapterFromEnvironment,
   type ModelAdapter,
 } from '../agent/modelAdapter'
-import { ProjectRepository } from '../agent/projectRepository'
+import { currentSnapshot, ProjectRepository } from '../agent/projectRepository'
 import {
   applyTransaction,
   getApprovedOperations,
@@ -36,7 +36,11 @@ import {
   type ChangedRange,
   type LocalPatchOperation,
 } from '../patcher'
-import { createExportProjectArchive } from './exportProject'
+import {
+  createAgentProjectArchive,
+  createExportProjectArchive,
+  projectExportFilename,
+} from './exportProject'
 import { AgentApiRouter } from './agentApi'
 
 const DEFAULT_UIDR_PATH = 'src/preview/uidr.json'
@@ -319,7 +323,28 @@ export function copperplateM0Plugin(
           return createModelAdapterFromEnvironment().plan(input)
         },
       }
-      agentApi = new AgentApiRouter(new AgentService(repository, modelAdapter))
+      const agentService = new AgentService(repository, modelAdapter)
+      agentApi = new AgentApiRouter(agentService, async (sessionId) => {
+        const project = currentSnapshot(await repository.getSession(sessionId))
+        if (!project) return null
+        const [rendererSource, rendererCssSource, pageSpecTypeSource] = await Promise.all([
+          readFile(resolve(config.root, 'src/preview/PageRenderer.tsx'), 'utf8'),
+          readFile(resolve(config.root, 'src/preview/agent-page.css'), 'utf8'),
+          readFile(resolve(config.root, 'src/agent/pageSpec.ts'), 'utf8'),
+        ])
+        return {
+          filename: projectExportFilename(project.spec.title),
+          archive: createAgentProjectArchive({
+            title: project.spec.title,
+            pageSpecSource: `${JSON.stringify(project.spec, null, 2)}\n`,
+            uidrSource: `${JSON.stringify(project.uidr, null, 2)}\n`,
+            generatedSource: project.source,
+            rendererSource,
+            rendererCssSource,
+            pageSpecTypeSource,
+          }),
+        }
+      })
     },
     configureServer(server) {
       server.middlewares.use(async (request, response, next) => {

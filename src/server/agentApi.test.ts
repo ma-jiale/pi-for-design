@@ -5,7 +5,7 @@ import { join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
 import { AgentService } from '../agent/agentService'
 import { FixtureModelAdapter } from '../agent/modelAdapter'
-import { ProjectRepository } from '../agent/projectRepository'
+import { currentSnapshot, ProjectRepository } from '../agent/projectRepository'
 import { AgentApiRouter } from './agentApi'
 
 const directories: string[] = []
@@ -27,6 +27,11 @@ describe('Agent session HTTP API', () => {
     const created = (await createdResponse.json()) as { session: { id: string; project: null } }
     expect(created.session.project).toBeNull()
 
+    const emptyExportResponse = await fetch(
+      `${baseUrl}/api/sessions/${created.session.id}/export`,
+    )
+    expect(emptyExportResponse.status).toBe(409)
+
     const streamResponse = await fetch(`${baseUrl}/api/sessions/${created.session.id}/messages`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -40,6 +45,14 @@ describe('Agent session HTTP API', () => {
     expect(stream).toContain('event: message.completed')
     expect(stream).not.toContain('uidr')
     expect(stream).not.toContain('operations')
+
+    const exportResponse = await fetch(`${baseUrl}/api/sessions/${created.session.id}/export`)
+    expect(exportResponse.status).toBe(200)
+    expect(exportResponse.headers.get('content-type')).toBe('application/zip')
+    expect(exportResponse.headers.get('content-disposition')).toContain(
+      'form-field-architecture-source.zip',
+    )
+    expect(await exportResponse.text()).toContain('FORM / FIELD')
 
     const updateResponse = await fetch(`${baseUrl}/api/sessions/${created.session.id}/messages`, {
       method: 'POST',
@@ -86,6 +99,15 @@ async function startFixtureServer() {
   })
   const router = new AgentApiRouter(
     new AgentService(repository, new FixtureModelAdapter()),
+    async (sessionId) => {
+      const project = currentSnapshot(await repository.getSession(sessionId))
+      return project
+        ? {
+            archive: Buffer.from(project.source),
+            filename: 'form-field-architecture-source.zip',
+          }
+        : null
+    },
   )
   const server = createServer((request, response) => {
     const pathname = new URL(request.url ?? '/', 'http://localhost').pathname
@@ -102,4 +124,3 @@ async function startFixtureServer() {
   if (!address || typeof address === 'string') throw new Error('Test server did not bind.')
   return { baseUrl: `http://127.0.0.1:${address.port}`, sourcePath }
 }
-

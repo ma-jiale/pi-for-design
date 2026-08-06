@@ -3,6 +3,7 @@ import type { AgentPlan, ModelAdapter } from './modelAdapter'
 import { AgentTools } from './agentTools'
 import {
   currentSnapshot,
+  type PendingConfirmation,
   type ProjectRepository,
   type ProjectSession,
   type StoredAgentMessage,
@@ -28,6 +29,8 @@ export type AgentStreamEvent =
   | { type: 'text.delta'; messageId: string; delta: string }
   | { type: 'message.completed'; message: StoredAgentMessage }
   | { type: 'project.updated'; project: ProjectSummary }
+  | { type: 'project.cleared'; revision: string }
+  | { type: 'export.ready'; url: 'export'; filename: string }
   | { type: 'error'; message: StoredAgentMessage }
 
 export interface SendAgentMessageInput {
@@ -68,21 +71,35 @@ export class AgentService {
     const messageId = `message_${randomUUID()}`
 
     try {
+      const command = parseAgentCommand(text)
+      if (command) {
+        yield* this.executeCommand(sessionId, messageId, command)
+        return
+      }
+
       let session = await this.repository.getSession(sessionId)
       const pending = session.pendingConfirmation
-      if (pending && isAffirmative(text)) {
+      if (isPageReplacementPending(pending) && isAffirmative(text)) {
         yield { type: 'status', messageId, message: 'Replacing the website and checking the result…' }
         const result = await this.tools.createPage(sessionId, pending.prompt, pending.plan.page)
         yield { type: 'project.updated', project: projectSummary(result.session) as ProjectSummary }
         yield* this.completeMessage(sessionId, messageId, pending.plan.reply)
         return
       }
-      if (pending && isNegative(text)) {
+      if (isPageReplacementPending(pending) && isNegative(text)) {
         await this.repository.setPendingConfirmation(sessionId)
         yield* this.completeMessage(sessionId, messageId, 'Kept the current website unchanged.')
         return
       }
       if (pending) await this.repository.setPendingConfirmation(sessionId)
+
+      if (isUndoRequest(text)) {
+        yield { type: 'status', messageId, message: 'Restoring the previous version…' }
+        const result = await this.tools.restoreVersion(sessionId)
+        yield projectEvent(result.session)
+        yield* this.completeMessage(sessionId, messageId, 'Restored the previous version.')
+        return
+      }
 
       const project = currentSnapshot(session)
       const selection = input.selection ?? []
@@ -110,6 +127,7 @@ export class AgentService {
 
       if (plan.tool === 'create_page' && current) {
         await this.repository.setPendingConfirmation(sessionId, {
+          kind: 'replace_page',
           plan,
           prompt: text,
           createdAt: new Date().toISOString(),
@@ -125,8 +143,7 @@ export class AgentService {
       const result = await this.executePlan(sessionId, text, plan, selection)
       if (result.projectChanged) {
         const updatedSession = await this.repository.getSession(sessionId)
-        const summary = projectSummary(updatedSession)
-        if (summary) yield { type: 'project.updated', project: summary }
+        yield projectEvent(updatedSession)
       }
       yield* this.completeMessage(sessionId, messageId, result.reply)
     } catch (error) {
@@ -136,6 +153,86 @@ export class AgentService {
         text: naturalError(error),
       })
       yield { type: 'error', message }
+    }
+  }
+
+  private async *executeCommand(
+    sessionId: string,
+    messageId: string,
+    command: AgentCommand,
+  ): AsyncGenerator<AgentStreamEvent> {
+    switch (command.type) {
+      case 'clear.request': {
+        const session = await this.repository.getSession(sessionId)
+        if (!currentSnapshot(session)) {
+          yield* this.completeMessage(sessionId, messageId, 'The canvas is already clear.')
+          return
+        }
+        await this.repository.setPendingConfirmation(sessionId, {
+          kind: 'clear_project',
+          createdAt: new Date().toISOString(),
+        })
+        yield* this.completeMessage(
+          sessionId,
+          messageId,
+          'This will clear the current canvas. Type /clear confirm to continue, or /clear cancel to keep it.',
+        )
+        return
+      }
+      case 'clear.confirm': {
+        const session = await this.repository.getSession(sessionId)
+        if (!isClearPending(session.pendingConfirmation)) {
+          yield* this.completeMessage(
+            sessionId,
+            messageId,
+            'Run /clear first, then type /clear confirm.',
+          )
+          return
+        }
+        yield { type: 'status', messageId, message: 'Clearing the canvas…' }
+        const result = await this.tools.clearPage(sessionId)
+        yield projectEvent(result.session)
+        yield* this.completeMessage(
+          sessionId,
+          messageId,
+          'Cleared the canvas. Say “undo” to restore the previous website.',
+        )
+        return
+      }
+      case 'clear.cancel': {
+        const session = await this.repository.getSession(sessionId)
+        if (isClearPending(session.pendingConfirmation)) {
+          await this.repository.setPendingConfirmation(sessionId)
+          yield* this.completeMessage(sessionId, messageId, 'Kept the current canvas unchanged.')
+        } else {
+          yield* this.completeMessage(sessionId, messageId, 'There is no pending clear command.')
+        }
+        return
+      }
+      case 'export': {
+        const project = currentSnapshot(await this.repository.getSession(sessionId))
+        if (!project) {
+          yield* this.completeMessage(
+            sessionId,
+            messageId,
+            'Create a website before exporting source.',
+          )
+          return
+        }
+        yield {
+          type: 'export.ready',
+          url: 'export',
+          filename: exportFilename(project.spec.title),
+        }
+        yield* this.completeMessage(sessionId, messageId, 'Exported the current website source.')
+        return
+      }
+      case 'unknown':
+        yield* this.completeMessage(
+          sessionId,
+          messageId,
+          `Unknown command “${command.name}”. Available commands: /clear and /export.`,
+        )
     }
   }
 
@@ -186,6 +283,57 @@ export class AgentService {
     })
     yield { type: 'message.completed', message }
   }
+}
+
+type AgentCommand =
+  | { type: 'clear.request' }
+  | { type: 'clear.confirm' }
+  | { type: 'clear.cancel' }
+  | { type: 'export' }
+  | { type: 'unknown'; name: string }
+
+function parseAgentCommand(value: string): AgentCommand | null {
+  if (!value.startsWith('/')) return null
+  const normalized = value.trim().toLowerCase().replace(/\s+/gu, ' ')
+  if (normalized === '/clear') return { type: 'clear.request' }
+  if (normalized === '/clear confirm') return { type: 'clear.confirm' }
+  if (normalized === '/clear cancel') return { type: 'clear.cancel' }
+  if (normalized === '/export') return { type: 'export' }
+  return { type: 'unknown', name: value.split(/\s/u)[0] ?? value }
+}
+
+function isPageReplacementPending(
+  pending: PendingConfirmation | undefined,
+): pending is Extract<PendingConfirmation, { plan: AgentPlan }> {
+  return Boolean(pending && 'plan' in pending)
+}
+
+function isClearPending(
+  pending: PendingConfirmation | undefined,
+): pending is Extract<PendingConfirmation, { kind: 'clear_project' }> {
+  return pending?.kind === 'clear_project'
+}
+
+function isUndoRequest(value: string) {
+  return /^(?:undo|revert|restore|撤销|恢复上.{0,3}版)[.!。！\s]*$/iu.test(value.trim())
+}
+
+function projectEvent(session: ProjectSession): AgentStreamEvent {
+  const summary = projectSummary(session)
+  return summary
+    ? { type: 'project.updated', project: summary }
+    : { type: 'project.cleared', revision: `blank-${session.updatedAt}` }
+}
+
+function exportFilename(title: string) {
+  const slug = title
+    .normalize('NFKD')
+    .replace(/[\u0300-\u036f]/gu, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/gu, '-')
+    .replace(/^-+|-+$/gu, '')
+    .slice(0, 60)
+  return `${slug || 'copperplate-page'}-source.zip`
 }
 
 export function sessionView(session: ProjectSession): SessionView {
@@ -240,4 +388,3 @@ function naturalError(error: unknown) {
   }
   return message || 'The website could not be updated. The current version was left unchanged.'
 }
-

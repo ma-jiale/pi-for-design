@@ -25,6 +25,8 @@ export type ChatStreamEvent =
   | { type: 'text.delta'; messageId: string; delta: string }
   | { type: 'message.completed'; message: ChatMessage }
   | { type: 'project.updated'; project: ProjectSummary }
+  | { type: 'project.cleared'; revision: string }
+  | { type: 'export.ready'; url: string; filename: string }
   | { type: 'error'; message: ChatMessage }
 
 export interface SendMessageInput {
@@ -91,7 +93,16 @@ class SessionChatClient implements ChatClient {
         const block = buffer.slice(0, boundary)
         buffer = buffer.slice(boundary + 2)
         const event = parseSseEvent(block)
-        if (event) onEvent(event)
+        if (event) {
+          onEvent(
+            event.type === 'export.ready'
+              ? {
+                  ...event,
+                  url: appUrl(`api/sessions/${this.sessionId}/export`),
+                }
+              : event,
+          )
+        }
         boundary = buffer.indexOf('\n\n')
       }
       if (done) break

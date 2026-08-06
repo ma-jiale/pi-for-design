@@ -72,6 +72,11 @@ export class AgentTools {
     return { session, project: currentSnapshot(session) }
   }
 
+  async clearPage(sessionId: string): Promise<AgentToolResult> {
+    const session = await this.repository.clearProject(sessionId)
+    return { session, project: null }
+  }
+
   private async commit(
     session: ProjectSession,
     prompt: string,
@@ -114,4 +119,3 @@ export class AgentTools {
     return { session: nextSession, project: currentSnapshot(nextSession), validation: report }
   }
 }
-

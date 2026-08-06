@@ -100,6 +100,22 @@ export function App() {
     )
   }, [])
 
+  const clearPreviewSelection = useCallback((revision: string) => {
+    selectedIdsRef.current = []
+    setSelectedIds([])
+    setPreviewRevision(revision)
+  }, [])
+
+  const downloadSource = useCallback((url: string, filename: string) => {
+    const link = document.createElement('a')
+    link.href = url
+    link.download = filename
+    link.hidden = true
+    document.body.append(link)
+    link.click()
+    link.remove()
+  }, [])
+
   const submitIntent = useCallback(async () => {
     const text = prompt.trim()
     if (!text || isWorking) return
@@ -135,6 +151,8 @@ export function App() {
           },
           replaceMessage,
           setPreviewRevision,
+          clearPreviewSelection,
+          downloadSource,
         )
       })
     } catch (error) {
@@ -146,7 +164,7 @@ export function App() {
     } finally {
       setIsWorking(false)
     }
-  }, [apiReady, isWorking, prompt, replaceMessage, selectedIds])
+  }, [apiReady, clearPreviewSelection, downloadSource, isWorking, prompt, replaceMessage, selectedIds])
 
   return (
     <main className="app-shell">
@@ -178,6 +196,8 @@ function handleStreamEvent(
   appendText: (value: string) => void,
   replaceMessage: (id: string, replacement: Partial<TerminalMessage>) => void,
   setPreviewRevision: (version: string) => void,
+  clearPreviewSelection: (revision: string) => void,
+  downloadSource: (url: string, filename: string) => void,
 ) {
   switch (event.type) {
     case 'status':
@@ -198,6 +218,13 @@ function handleStreamEvent(
       break
     case 'project.updated':
       setPreviewRevision(event.project.version)
+      break
+    case 'project.cleared':
+      clearPreviewSelection(event.revision)
+      break
+    case 'export.ready':
+      replaceMessage(workingId, { text: 'Preparing the source download…', pending: true })
+      downloadSource(event.url, event.filename)
       break
   }
 }

@@ -32,11 +32,19 @@ export interface ProjectSnapshot {
   transaction: PageSpecTransaction
 }
 
-export interface PendingConfirmation {
+export interface PendingPageReplacement {
+  kind?: 'replace_page'
   plan: Extract<AgentPlan, { tool: 'create_page' }>
   prompt: string
   createdAt: string
 }
+
+export interface PendingClearConfirmation {
+  kind: 'clear_project'
+  createdAt: string
+}
+
+export type PendingConfirmation = PendingPageReplacement | PendingClearConfirmation
 
 export interface ProjectSession {
   id: string
@@ -45,6 +53,7 @@ export interface ProjectSession {
   messages: StoredAgentMessage[]
   currentVersion: string | null
   versions: ProjectSnapshot[]
+  clearedFromVersion?: string
   pendingConfirmation?: PendingConfirmation
 }
 
@@ -180,6 +189,7 @@ export class ProjectRepository {
           session.versions.splice(0, session.versions.length - this.maxVersions)
         }
         session.currentVersion = input.snapshot.version
+        session.clearedFromVersion = undefined
         session.pendingConfirmation = undefined
         session.updatedAt = new Date().toISOString()
         await this.writeSession(session)
@@ -200,27 +210,41 @@ export class ProjectRepository {
     await this.initialize()
     return this.exclusive(async () => {
       const session = await this.readSession(sessionId)
-      const currentIndex = session.versions.findIndex(
-        (snapshot) => snapshot.version === session.currentVersion,
-      )
-      if (currentIndex <= 0) throw new Error('There is no earlier version to restore.')
-      const target = session.versions[currentIndex - 1]
+      const current = currentSnapshot(session)
+      const targetVersion = current
+        ? current.transaction.baseVersion
+        : session.clearedFromVersion ?? null
+      const target = targetVersion
+        ? session.versions.find((snapshot) => snapshot.version === targetVersion) ?? null
+        : null
+      const restoreBlank = Boolean(current && current.transaction.baseVersion === null)
+      if (!target && !restoreBlank) throw new Error('There is no earlier version to restore.')
+
+      const blankProject = this.blankProject()
+      if (restoreBlank && !blankProject) throw new Error('The blank project is unavailable.')
 
       const [previousUidr, previousSource] = await Promise.all([
         readFile(this.options.uidrPath, 'utf8'),
         readFile(this.options.sourcePath, 'utf8'),
       ])
-      await atomicWrite(this.options.uidrPath, `${JSON.stringify(target.uidr, null, 2)}\n`)
+      const nextUidr = target?.uidr ?? blankProject?.uidr
+      const nextSource = target?.source ?? blankProject?.source
+      if (!nextUidr || nextSource === undefined) {
+        throw new Error('There is no earlier version to restore.')
+      }
+      await atomicWrite(this.options.uidrPath, `${JSON.stringify(nextUidr, null, 2)}\n`)
       try {
-        await atomicWrite(this.options.sourcePath, target.source)
+        await atomicWrite(this.options.sourcePath, nextSource)
       } catch (error) {
         await atomicWrite(this.options.uidrPath, previousUidr)
         throw error
       }
 
       const previousVersion = session.currentVersion
+      const previousClearedFromVersion = session.clearedFromVersion
       try {
-        session.currentVersion = target.version
+        session.currentVersion = target?.version ?? null
+        session.clearedFromVersion = undefined
         session.pendingConfirmation = undefined
         session.updatedAt = new Date().toISOString()
         await this.writeSession(session)
@@ -230,8 +254,51 @@ export class ProjectRepository {
           atomicWrite(this.options.sourcePath, previousSource),
         ])
         session.currentVersion = previousVersion
+        session.clearedFromVersion = previousClearedFromVersion
         throw error
       }
+      return structuredClone(session)
+    })
+  }
+
+  async clearProject(sessionId: string): Promise<ProjectSession> {
+    await this.initialize()
+    return this.exclusive(async () => {
+      const blankProject = this.blankProject()
+      if (!blankProject) throw new Error('The blank project is unavailable.')
+      const session = await this.readSession(sessionId)
+      const [previousUidr, previousSource] = await Promise.all([
+        readFile(this.options.uidrPath, 'utf8'),
+        readFile(this.options.sourcePath, 'utf8'),
+      ])
+
+      await atomicWrite(
+        this.options.uidrPath,
+        `${JSON.stringify(blankProject.uidr, null, 2)}\n`,
+      )
+      try {
+        await atomicWrite(this.options.sourcePath, blankProject.source)
+      } catch (error) {
+        await atomicWrite(this.options.uidrPath, previousUidr)
+        throw error
+      }
+
+      const previousSession = JSON.stringify(session)
+      try {
+        session.clearedFromVersion = session.currentVersion ?? undefined
+        session.currentVersion = null
+        session.pendingConfirmation = undefined
+        session.updatedAt = new Date().toISOString()
+        await this.writeSession(session)
+      } catch (error) {
+        await Promise.all([
+          atomicWrite(this.options.uidrPath, previousUidr),
+          atomicWrite(this.options.sourcePath, previousSource),
+          atomicWrite(this.sessionPath(session.id), `${previousSession}\n`),
+        ])
+        throw error
+      }
+
       return structuredClone(session)
     })
   }
@@ -285,6 +352,11 @@ export class ProjectRepository {
 
   private async publishSnapshot(snapshot: ProjectSnapshot) {
     await this.publishFiles(snapshot.uidr, snapshot.source)
+  }
+
+  private blankProject() {
+    if (!this.options.blankUidr || this.options.blankSource === undefined) return null
+    return { uidr: this.options.blankUidr, source: this.options.blankSource }
   }
 
   private async publishFiles(uidr: UIDRDocument, source: string) {

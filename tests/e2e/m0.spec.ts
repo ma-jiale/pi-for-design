@@ -197,6 +197,49 @@ test('generates a complete website, supports a second edit, and restores the ses
   ).toBeVisible()
 })
 
+test('exports source and clears the canvas through slash commands', async ({ page }) => {
+  await page.goto('./')
+
+  const input = page.getByRole('textbox', { name: 'Message the agent' })
+  const send = page.getByRole('button', { name: 'Send message' })
+  const desktop = page.frameLocator('iframe[data-preview-frame="desktop"]')
+  const artboard = page.locator('.desktop-page-frame')
+
+  await input.fill('Create an architecture studio website')
+  await send.click()
+  await expect(desktop.getByText('Spaces shaped around how life actually unfolds.')).toBeVisible()
+
+  const downloadPromise = page.waitForEvent('download')
+  await input.fill('/export')
+  await send.click()
+  const download = await downloadPromise
+  expect(download.suggestedFilename()).toBe('form-field-architecture-source.zip')
+  const downloadStream = await download.createReadStream()
+  const chunks: Buffer[] = []
+  for await (const chunk of downloadStream) chunks.push(Buffer.from(chunk))
+  expect(Buffer.concat(chunks).length).toBeGreaterThan(1_000)
+  await expect(page.getByText('Exported the current website source.')).toBeVisible()
+
+  await input.fill('/clear')
+  await send.click()
+  await expect(page.getByText(/Type \/clear confirm to continue/iu)).toBeVisible()
+  await expect(desktop.getByText('Spaces shaped around how life actually unfolds.')).toBeVisible()
+
+  await input.fill('/clear confirm')
+  await send.click()
+  await expect(page.getByText('Cleared the canvas. Say “undo” to restore the previous website.')).toBeVisible()
+  await expect(desktop.locator('[data-uidr="page_root"]')).toHaveAttribute('aria-hidden', 'true')
+  await expect(artboard).toHaveAttribute('data-page-height', '760')
+
+  await page.reload()
+  await expect(desktop.locator('[data-uidr="page_root"]')).toHaveAttribute('aria-hidden', 'true')
+
+  await input.fill('undo')
+  await send.click()
+  await expect(page.getByText('Restored the previous version.')).toBeVisible()
+  await expect(desktop.getByText('Spaces shaped around how life actually unfolds.')).toBeVisible()
+})
+
 test('keeps the desktop preview free of horizontal overflow', async ({ page }) => {
   await page.goto('./')
 
